@@ -20,10 +20,11 @@ Species Catalog 는 국가표준식물목록 39,603종 전체를 만드는 일�
 
 | 단계 | 파일 · 명령 | 하는 일 |
 |---|---|---|
-| ② | `chohwa.json` → `node species-catalog/tests/build-plant-master-list.mjs` | 검증 후 `chohwa-list.md` · `chohwa-kna-batch.txt` · `chohwa-kna-candidates.txt` · `chohwa-evidence.sql` 생성. `--check` 는 최신인지 확인만 |
-| ② 근거 | `chohwa-evidence.sql` (SELECT 만) | `plant_images` 국명 일치 · `plant_taxa` 등록 여부. 국명 일치는 신호일 뿐 학명 확정이 아니다 |
+| ② 분류 | `groups.json` | **분류의 유일한 기준** — 거래 품명 80개와 거래 밖 이름(책·MVP·계획)이 어느 식물군인가 |
+| ② | `<key>.json` → `node species-catalog/tests/build-plant-master-list.mjs` | 그룹마다 검증 후 `<key>-list.md` · `<key>-kna-batch.txt` · `<key>-kna-candidates.txt` · `<key>-evidence.sql` 생성. `--check` 는 최신인지 확인만 |
+| ② 근거 | `<key>-evidence.sql` (SELECT 만) | `plant_images` 국명 일치 · `plant_taxa` 등록 여부. 국명 일치는 신호일 뿐 학명 확정이 아니다 |
 | ③ | `KNA_SERVICE_KEY=… node species-catalog/tests/kna-batch-normalize.mjs --names-file=… --out=…` | 이름마다 `plantPilbkSearch` → `plantPilbkInfo`, 국명 정확 일치 1건만 FOUND. 인증·승인·사용량 오류면 첫 건에서 멈춘다. DB 에 쓰지 않는다 |
-| ④⑤ | `node species-catalog/tests/kna-batch-review.mjs --result=… [--approve=…]` | 검토표 · plant_taxa 행 후보 · 승인분만 upsert SQL. FOUND 가 아닌 승인은 거절. SQL 은 실행하지 않는다 |
+| ④⑤ | `node species-catalog/tests/kna-batch-review.mjs --result=… [--group=<key>] [--approve=…]` | 검토표 · plant_taxa 행 후보 · 승인분만 upsert SQL. FOUND 가 아닌 승인은 거절. SQL 은 실행하지 않는다 |
 | 1건 확인 | `node species-catalog/tests/probe-kna-plant-resource.mjs [--name=…]` | 호출 하나를 자세히 — HTTP · resultCode · 후보 · 필드 · normalized record |
 
 키는 환경변수로만 받는다. 출력과 결과 파일에서 `serviceKey` 값과 키의 세 형태(원문·디코딩·인코딩)를
@@ -44,7 +45,12 @@ printf 'KNA_SERVICE_KEY 입력 (화면에 표시되지 않음): '; IFS= read -rs
 
 ## 지금 상태 (2026-12-14)
 
-- 초화 28종: REGISTERED 2 · RETRY 4 · QUERY 9 · HUMAN 11 · HOLD 2 — `chohwa-list.md`.
+| 그룹 | 파일 | 종 수 | REGISTERED | RETRY | QUERY | HUMAN | HOLD |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 초화 | `chohwa.json` | 28 | 2 | 4 | 9 | 11 | 2 |
+| 지피·그라스 | `jipi-grass.json` | 21 | 4 | 2 | 4 | 11 | 0 |
+| 관목 · 덩굴 · 실내 · 교목 | — | 거래 품명만 `groups.json` 에 분류 | | | | | |
+
 - KNA PlantResource 는 code 30(등록되지 않은 서비스키)으로 막혀 있다 — 포털 활용신청 상태 확인 필요.
-- Supabase DB 접근 불가(프로젝트 정지 추정) — `chohwa-evidence.sql` 은 DB 가 돌아오면 실행한다.
+- Supabase DB 접근 불가(프로젝트 정지 추정) — `<key>-evidence.sql` 은 DB 가 돌아오면 실행한다.
 - 기존 plant_taxa 15행 중 Batch 1 일부(개나리·능소화·무궁화·수호초·진달래·회양목)는 원문 없이 파생값만 있다 — 키 복구 후 새 client 로 다시 조회해 원문과 함께 덮어쓸지 정한다.

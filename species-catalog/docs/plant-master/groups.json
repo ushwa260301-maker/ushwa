@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "title": "Plant Master — 식물군 분류",
+  "order": [
+    "chohwa",
+    "gwanmok",
+    "jipi-grass",
+    "deonggul",
+    "silnae",
+    "gyomok",
+    "unknown"
+  ],
+  "groups": {
+    "chohwa": "초화",
+    "jipi-grass": "지피·그라스",
+    "gwanmok": "관목",
+    "deonggul": "덩굴",
+    "gyomok": "교목 (Phase 2)",
+    "silnae": "실내",
+    "unknown": "불명"
+  },
+  "judgment": "식물군 분류는 이름으로 본 **예상**이다. species.category 는 쓰지 않았다. 사람이 확인하기 전에는 확정하지 않는다.",
+  "sources": {
+    "trade": "trade-names-2026-09-30.json",
+    "book": "data/plant-guide/page-110-111.json",
+    "mvp": "Plant Master MVP 10 (2026-09)",
+    "plan": "T12-2B+ 외래 재배종 계획 (2026-09)"
+  },
+  "trade": {
+    "구절초": "chohwa",
+    "라벤더": "chohwa",
+    "로즈마리": "chohwa",
+    "솔잎금계국": "chohwa",
+    "여우꼬리맨드라미": "chohwa",
+    "금꿩의다리": "chohwa",
+    "애기부들": "chohwa",
+    "숙근코스모스": "chohwa",
+    "은배초": "chohwa",
+    "흰부처꽃": "chohwa",
+    "아스틸베": "chohwa",
+    "러시안세이지": "chohwa",
+    "휴케라": "chohwa",
+    "에린지움": "chohwa",
+    "무늬창포": "chohwa",
+    "자그레브": "chohwa",
+    "클리핑 로즈마리": "chohwa",
+    "백록담": "chohwa",
+    "블루엔젤": "chohwa",
+    "수국": "gwanmok",
+    "철쭉": "gwanmok",
+    "무궁화": "gwanmok",
+    "진달래": "gwanmok",
+    "바이텍스": "gwanmok",
+    "남천": "gwanmok",
+    "설유화": "gwanmok",
+    "회양목": "gwanmok",
+    "사철": "gwanmok",
+    "눈향": "gwanmok",
+    "불두화": "gwanmok",
+    "붓들레야": "gwanmok",
+    "영춘화": "gwanmok",
+    "개나리": "gwanmok",
+    "라임라이트": "gwanmok",
+    "장미조팝": "gwanmok",
+    "만생조팝": "gwanmok",
+    "백당수국": "gwanmok",
+    "핑크아나벨": "gwanmok",
+    "무늬쥐똥": "gwanmok",
+    "자엽안개": "gwanmok",
+    "만리향": "gwanmok",
+    "보리수": "gwanmok",
+    "맥문동": "jipi-grass",
+    "수호초": "jipi-grass",
+    "감둥사초": "jipi-grass",
+    "머로위사초": "jipi-grass",
+    "은사초": "jipi-grass",
+    "털수염풀": "jipi-grass",
+    "스크령하멜른": "jipi-grass",
+    "파니쿰 헤비메탈": "jipi-grass",
+    "팜파스": "jipi-grass",
+    "모닝라이트": "jipi-grass",
+    "그린라이트": "jipi-grass",
+    "관중": "jipi-grass",
+    "피쉬고사리": "jipi-grass",
+    "마초고사리": "jipi-grass",
+    "블루마우스이어": "jipi-grass",
+    "능소화": "deonggul",
+    "버킨": "silnae",
+    "알리고무나무": "silnae",
+    "이팝나무": "gyomok",
+    "목련": "gyomok",
+    "배롱나무": "gyomok",
+    "왕벚나무": "gyomok",
+    "산수유": "gyomok",
+    "청단풍": "gyomok",
+    "주목": "gyomok",
+    "가이즈까": "gyomok",
+    "위성류": "gyomok",
+    "소나무": "gyomok",
+    "마가목": "gyomok",
+    "반송": "gyomok",
+    "참대나무": "gyomok",
+    "난": "unknown",
+    "미칸": "unknown",
+    "프랭크보이": "unknown",
+    "셀렉스": "unknown",
+    "아비스": "unknown",
+    "구아바": "unknown",
+    "여우꼬리": "unknown"
+  },
+  "extra": {
+    "금계국": {
+      "group": "chohwa",
+      "source": "mvp"
+    },
+    "붓꽃": {
+      "group": "chohwa",
+      "source": "mvp"
+    },
+    "가우라": {
+      "group": "chohwa",
+      "source": "book"
+    },
+    "각시원추리": {
+      "group": "chohwa",
+      "source": "book"
+    },
+    "감국": {
+      "group": "chohwa",
+      "source": "book"
+    },
+    "개미취": {
+      "group": "chohwa",
+      "source": "book"
+    },
+    "곰취": {
+      "group": "chohwa",
+      "source": "book"
+    },
+    "거미줄바위솔": {
+      "group": "chohwa",
+      "source": "book"
+    },
+    "거미줄바위솔(연화바위솔)": {
+      "group": "chohwa",
+      "source": "book"
+    },
+    "갈대": {
+      "group": "jipi-grass",
+      "source": "book"
+    },
+    "골풀": {
+      "group": "jipi-grass",
+      "source": "book"
+    },
+    "갯버들": {
+      "group": "gwanmok",
+      "source": "book"
+    },
+    "고비": {
+      "group": "jipi-grass",
+      "source": "book"
+    },
+    "띠": {
+      "group": "jipi-grass",
+      "source": "mvp"
+    },
+    "억새": {
+      "group": "jipi-grass",
+      "source": "mvp"
+    },
+    "핑크뮬리": {
+      "group": "jipi-grass",
+      "source": "plan"
+    }
+  },
+  "status_legend": {
+    "REGISTERED": "plant_taxa 에 있음",
+    "RETRY": "이미 KNA 로 조회했으나 미등록 — 실패 사유가 기록돼 있지 않다. 새 client 로 다시 조회해 사유를 남긴다",
+    "QUERY": "표준 국명 형태 — 그대로 KNA 정확 일치 조회",
+    "HUMAN": "유통명·속명 음역·품종·색상명 — 조회할 KNA 국명을 사람이 정한다. 그대로 조회하면 후보 목록만 얻는다",
+    "HOLD": "식물이 무엇인지 이름만으로 알 수 없음 — 보류"
+  }
+}

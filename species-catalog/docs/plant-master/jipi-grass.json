@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "key": "jipi-grass",
+  "group": "지피·그라스",
+  "title": "Plant Master — 지피·그라스 리스트",
+  "basis": {
+    "trade": "거래 품명 목록 — 승빈님 제공(2026-09-30 08:53). 품명·category 로 묶인 조회 결과라 같은 품명이 나뉜 경우 건수가 작게 잡혔을 수 있다.",
+    "plant_taxa": "Supabase plant_taxa SELECT (2026-09-30) 와 그 원문 재계산(dry-run). 2026-12-14 현재 DB 접근 불가라 다시 확인하지 못했다.",
+    "book": "data/plant-guide/page-110-111.json — '조경 식물 도감' 110~111쪽. 학명은 책의 표기이며 KNA 로 확인하지 않았다.",
+    "mvp": "Plant Master MVP 10 (2026-09 확정) 중 그라스.",
+    "plan": "T12-2B+ 외래 재배종 계획(라벤더·로즈마리·핑크뮬리) 중 그라스."
+  },
+  "entries": [
+    {
+      "name": "맥문동", "knaQuery": "맥문동", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["trade", "mvp", "plant_taxa"],
+      "trade": [{ "name": "맥문동", "cases": 8, "qty": 207 }],
+      "taxa": { "scientific_name": "Liriope muscari (Decne.) L.H.Bailey", "family": "백합과", "genus": "맥문동속",
+                "rawText": true, "unreproduced": [] },
+      "note": "원문(형태·생육환경) 보존. 생육형 '여러해살이풀' · 개화 5~6월 모두 원문에서 재현된다."
+    },
+    {
+      "name": "띠", "knaQuery": "띠", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["mvp", "plant_taxa"],
+      "trade": [],
+      "taxa": { "scientific_name": "Imperata cylindrica (L.) Raeusch.", "family": "벼과", "genus": "띠속",
+                "rawText": true, "unreproduced": ["growth_form 다년생식물 — Mac 파서 수정분에서만 나온 값"] },
+      "note": "거래 기록 없음(MVP). 개화 5~6월은 원문에서 재현된다."
+    },
+    {
+      "name": "수호초", "knaQuery": "수호초", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["trade", "plant_taxa"],
+      "trade": [{ "name": "수호초", "cases": 1, "qty": 60 }],
+      "taxa": { "scientific_name": "Pachysandra terminalis Siebold & Zucc.", "family": "회양목과", "genus": "수호초속",
+                "rawText": false, "unreproduced": ["flowering_months 4,5 — 원문 없이 들어 있는 값 (Batch 1)"] },
+      "note": "원문이 없다. 키 복구 후 새 client 로 다시 조회해 원문과 함께 채울지 정한다. 상록 아관목성 지피 — 관목으로 둘지 사람이 정한다."
+    },
+    {
+      "name": "감둥사초", "knaQuery": "감둥사초", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["trade", "plant_taxa"],
+      "trade": [{ "name": "감둥사초", "cases": 1, "qty": 100 }],
+      "taxa": { "scientific_name": "Carex atrata L.", "family": "사초과", "genus": "사초속",
+                "rawText": false, "unreproduced": [] },
+      "note": "원문이 없다 — 이름·과·속만 있고 생육형·개화·광조건은 비어 있다 (Batch 1)."
+    },
+    {
+      "name": "털수염풀", "knaQuery": "털수염풀", "status": "RETRY", "nameType": "기본종 후보",
+      "sources": ["trade"],
+      "trade": [{ "name": "털수염풀", "cases": 2, "qty": 3 }],
+      "note": "Batch 1 에서 미등록 — 사유 미기록."
+    },
+    {
+      "name": "억새", "knaQuery": "억새", "status": "RETRY", "nameType": "기본종 후보",
+      "sources": ["mvp"],
+      "trade": [],
+      "note": "MVP 10. mvp9 조회에서 미등록(추정). 같은 국명 여러 후보가 나오는 이름이라 AMBIGUOUS 가능성 — 자동 매핑 금지. '모닝라이트'(1/18)는 품종 의심이라 연결하지 않는다."
+    },
+    {
+      "name": "관중", "knaQuery": "관중", "status": "QUERY", "nameType": "기본종 후보 (양치)",
+      "sources": ["trade"],
+      "trade": [{ "name": "관중", "cases": 1, "qty": 3 }]
+    },
+    {
+      "name": "갈대", "knaQuery": "갈대", "status": "QUERY", "nameType": "기본종 후보",
+      "sources": ["book"],
+      "trade": [],
+      "book": { "names": ["갈대"], "scientific_name": "Phragmites communis",
+                "light": "양지", "flowering": [9, 9], "height": "1~3m", "landscape_use": "수변/둔치" },
+      "note": "책의 학명은 KNA 정명과 다를 수 있다 — 검토표에서 대조한다."
+    },
+    {
+      "name": "골풀", "knaQuery": "골풀", "status": "QUERY", "nameType": "기본종 후보 (수생)",
+      "sources": ["book"],
+      "trade": [],
+      "book": { "names": ["골풀"], "scientific_name": "Juncus effusus",
+                "light": "양지/습지", "flowering": [5, 7], "height": "50~100cm", "landscape_use": "수변/둔치" }
+    },
+    {
+      "name": "고비", "knaQuery": "고비", "status": "QUERY", "nameType": "기본종 후보 (양치)",
+      "sources": ["book"],
+      "trade": [],
+      "book": { "names": ["고비"], "scientific_name": "Osmunda japonica",
+                "light": "음지/반음지", "flowering": null, "height": "60~100cm", "landscape_use": "나무그늘" },
+      "note": "양치식물이라 개화 정보가 없다(책도 비어 있음)."
+    },
+    {
+      "name": "스크령하멜른", "knaQuery": null, "status": "HUMAN", "nameType": "품종·오타 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "스크령하멜른", "cases": 3, "qty": 810 }],
+      "note": "수량 최상위. 품종명으로 보이며 기본종(수크령 등)에 자동 연결하지 않는다. Batch 1 에서 그대로 조회했으나 결과가 기록돼 있지 않다."
+    },
+    {
+      "name": "머로위사초", "knaQuery": null, "status": "HUMAN", "nameType": "유통명 의심 (종소명 음역)",
+      "sources": ["trade"],
+      "trade": [{ "name": "머로위사초", "cases": 1, "qty": 500 }],
+      "note": "종소명(morrowii) 음역으로 보인다. 조회할 KNA 국명을 사람이 정한다."
+    },
+    {
+      "name": "파니쿰 헤비메탈", "knaQuery": null, "status": "HUMAN", "nameType": "품종 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "파니쿰 헤비메탈", "cases": 3, "qty": 450 }],
+      "note": "품종명으로 보이며 특정 종에 자동 연결하지 않는다. Batch 1 에서 그대로 조회했으나 결과가 기록돼 있지 않다."
+    },
+    {
+      "name": "그린라이트", "knaQuery": null, "status": "HUMAN", "nameType": "품종 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "그린라이트", "cases": 2, "qty": 26 }],
+      "note": "어떤 식물인지 이름만으로 알 수 없다 — 그룹 분류(지피·그라스)도 예상이다."
+    },
+    {
+      "name": "팜파스", "knaQuery": null, "status": "HUMAN", "nameType": "유통명 의심 (줄임)",
+      "sources": ["trade"],
+      "trade": [{ "name": "팜파스", "cases": 1, "qty": 20 }]
+    },
+    {
+      "name": "모닝라이트", "knaQuery": null, "status": "HUMAN", "nameType": "품종 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "모닝라이트", "cases": 1, "qty": 18 }],
+      "note": "그라스 품종으로 보이지만 기본종에 연결하지 않는다."
+    },
+    {
+      "name": "블루마우스이어", "knaQuery": null, "status": "HUMAN", "nameType": "품종 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "블루마우스이어", "cases": 1, "qty": 15 }],
+      "note": "그늘 지피 품종으로 보이지만 기본종에 연결하지 않는다."
+    },
+    {
+      "name": "은사초", "knaQuery": null, "status": "HUMAN", "nameType": "유통명 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "은사초", "cases": 1, "qty": 7 }]
+    },
+    {
+      "name": "피쉬고사리", "knaQuery": null, "status": "HUMAN", "nameType": "유통명 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "피쉬고사리", "cases": 1, "qty": 1 }]
+    },
+    {
+      "name": "마초고사리", "knaQuery": null, "status": "HUMAN", "nameType": "유통명 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "마초고사리", "cases": 1, "qty": 1 }]
+    },
+    {
+      "name": "핑크뮬리", "knaQuery": null, "status": "HUMAN", "nameType": "유통명 의심 (외래)",
+      "sources": ["plan"],
+      "trade": [],
+      "note": "T12-2B+ 외래 재배종 계획. 유통명으로 보인다 — 조회할 KNA 국명을 사람이 정한다."
+    }
+  ]
+}
