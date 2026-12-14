@@ -20,6 +20,17 @@
  * 쪽인지 정할 근거가 없고, 잘못 붙은 출처는 없는 출처보다 나쁘다 — 그 뒤로는
  * 모든 갱신이 틀린 원본을 따라간다.
  *
+ * ## 물어본 이름과 같은 후보만 본다
+ *
+ * 검색 API 가 검색어를 거른다고 믿지 않는다. `scnmSearch` 에 `reqPlantGnrlNm=수국`
+ * 을 보냈을 때 전체 목록(39,603건)의 첫 페이지가 왔다 (2026-09-21 실측). 그
+ * 페이지에 정명이 하나뿐이면 **이름이 다른 식물**이 채택된다 — "산수국" 의
+ * 학명이 가거개별꽃의 것으로 바뀐다.
+ *
+ * 그래서 국명으로 물었으면 국명이, 학명으로 물었으면 canonical 학명이 **정확히**
+ * 같은 후보만 남긴다. 부분 일치·유사도는 쓰지 않는다 — "산수국" 이 "떡잎산수국"
+ * 에 들어 있다는 사실은 두 식물이 같다는 뜻이 아니다.
+ *
  * ## 의존성은 주입받는다
  *
  * state · storage · supabase 를 모른다. 호출자가 `invoke`(Edge Function 호출자)와
@@ -30,6 +41,7 @@ import { search } from "./plantService.js";
 import { toSpeciesPatch, ACCEPTED_NAME_STATUS } from "./plantRecord.js";
 import { resolveSyncStatus } from "./metadataMigration.js";
 import { attachPhotos } from "./plantProviders/plantImageProvider.js";
+import { canonicalScientificName } from "./scientificName.js";
 
 /** 자동 동기화 대상 상태. 사람이 손댄 것(USER_EDITED)은 건드리지 않는다. */
 export const SYNCABLE_STATUS = "PENDING";
@@ -69,6 +81,27 @@ function queryFor(sp) {
   return String(sp?.name || sp?.latin || "").trim();
 }
 
+/** 비교용 정규화 — 유니코드 NFC + 앞뒤 공백. 그 이상은 하지 않는다. */
+function nfcTrim(v) {
+  return String(v ?? "").normalize("NFC").trim();
+}
+
+/**
+ * 후보가 물어본 이름과 **정확히** 같은가.
+ *
+ * 무엇으로 물었는지는 `queryFor` 와 같은 규칙으로 정한다 — 국명이 있으면 국명,
+ * 없으면 학명. 학명은 명명자 표기가 출처마다 달라 canonical 끼리 비교한다
+ * (`Hydrangea serrata (Thunb.) Ser.` ↔ `Hydrangea serrata`). 품종·계급은
+ * canonical 에 남으므로 품종이 원종으로 맞춰지지 않는다.
+ */
+function matchesQuery(candidate, sp) {
+  if (sp?.name) {
+    return nfcTrim(candidate?.koreanName) === nfcTrim(sp.name);
+  }
+  const want = canonicalScientificName(nfcTrim(sp?.latin));
+  return want !== "" && canonicalScientificName(nfcTrim(candidate?.scientificName)) === want;
+}
+
 /**
  * 수종 하나를 동기화한다. **절대 throw 하지 않는다.**
  *
@@ -104,15 +137,23 @@ export async function syncOne(sp, ctx = {}) {
    * 말하지 않은 것을 이명으로 취급하면 멀쩡한 후보가 사라진다.
    */
   const all = res.candidates || [];
-  const stated = all.filter(c => told(c?.scientificNameStatus));
+
+  // 물어본 이름과 정확히 같은 후보만 남긴다 — 정명·이명을 가리기 **전에** 거른다.
+  // 이름이 다른 후보는 정명이든 이명이든 이 수종의 후보가 아니다.
+  const named = all.filter(c => matchesQuery(c, sp));
+  if (all.length > 0 && named.length === 0) {
+    return { status: "skipped", id, reason: SKIP_REASON.NO_MATCH };
+  }
+
+  const stated = named.filter(c => told(c?.scientificNameStatus));
   const candidates = stated.length
     ? stated.filter(c => c.scientificNameStatus === ACCEPTED_NAME_STATUS)
-    : all;
+    : named;
 
   // 정명이 없고 이명만 있으면 "없음"이다 — 채택할 이름이 없다.
-  if (candidates.length === 0 && all.length > 0) {
+  if (candidates.length === 0 && named.length > 0) {
     return { status: "skipped", id, reason: SKIP_REASON.SYNONYM_ONLY,
-             synonyms: all.map(c => c.scientificName).filter(Boolean) };
+             synonyms: named.map(c => c.scientificName).filter(Boolean) };
   }
 
   if (candidates.length === 0) {

@@ -16,11 +16,20 @@
  * `tests/fixtures/kna/` 는 실측 전용 폴더이므로, 마커가 남아 있는 파일은
  * 아직 실호출로 교체되지 않았다는 뜻이다 — 아래에서 그 사실을 고정한다.
  *
- * 결과 구분
- *   실응답 그대로 정명 2건  → AMBIGUOUS (조회 조건이 안 걸린 응답이다)
- *   정명 1건      실응답 행 → SYNCED
- *   소나무        결과 없음 → NO_MATCH  (조회는 성공했다)
- *   조팝나무      이명만    → SYNONYM_ONLY
+ * 결과 구분 — **물어본 이름과 정확히 같은 후보만** 센다
+ *   가거꼬리고사리  실응답 그대로 → 같은 이름 정명 1건만 SYNCED (가거개별꽃은 안 본다)
+ *   산수국          실응답 그대로 → NO_MATCH  (이름이 같은 후보가 없다)
+ *   정명 1건        실응답 행     → SYNCED
+ *   소나무          결과 없음     → NO_MATCH  (조회는 성공했다)
+ *   만생조팝        만첩조팝나무  → NO_MATCH  (이름이 다르다)
+ *   조팝나무        이명만        → SYNONYM_ONLY
+ *
+ * 실응답(`scnmSearch-success.json`)은 조회 조건이 **걸리지 않은** 응답이다
+ * (totalCount 39603 · 가나다 앞머리). 검색어가 무엇이든 이런 응답이 올 수 있다고
+ * 보고, 이름이 다른 식물이 채택되지 않는지를 이 응답으로 확인한다.
+ *
+ * 산수국 행은 실측이 없다. 필요한 곳(9-B · 9-C)에만 `SYNTHETIC` 으로 표시해
+ * 최소 필드로 쓴다 — 실측처럼 다루지 않는다.
  */
 
 import { readFile } from "node:fs/promises";
@@ -97,10 +106,12 @@ for (const name of ["scnmSearch-empty.json", "scnmSearch-multi.json",
 section("0-1. 실호출 응답 그대로 — 조건이 안 걸린 조회");
 // ============================================================
 /**
- * 이 응답은 조회 조건이 걸리지 않은 것으로 보인다 — totalCount 가 39603 이고
- * 내용이 국가표준식물목록 앞머리(가거개별꽃 · 가거꼬리고사리)다. 한 수종의
- * 조회 결과로 쓰면 정명이 2건이라 채택되지 않는다. 그 동작을 고정해 둔다 —
- * 조건이 안 걸린 응답으로 자동 채움이 되면 안 된다.
+ * 이 응답은 조회 조건이 걸리지 않은 것이다 — totalCount 가 39603 이고 내용이
+ * 국가표준식물목록 앞머리(가거개별꽃 · 가거꼬리고사리)다.
+ *
+ * 정명은 2건(가거개별꽃 · 가거꼬리고사리)이지만 **이름이 같은 것은 하나뿐**이다.
+ * 이름이 다른 가거개별꽃은 후보가 아니고, 같은 이름의 이명(1002514)은 정명에
+ * 밀린다 — 남는 것은 가거꼬리고사리 정명 1002511 하나다.
  */
 const realSpecies = [pending("sp-107", "가거꼬리고사리")];
 const real = collector();
@@ -108,10 +119,11 @@ const rReal = await svc.syncMetadata(realSpecies, {
   invoke: invokeWith(await fixture("scnmSearch-success.json")),
   applyPatch: real.applyPatch
 });
-check("정명이 2건이라 채택하지 않는다", rReal.updated.length, 0);
-check("사유는 AMBIGUOUS", rReal.skipped.map(s => s.reason), [svc.SKIP_REASON.AMBIGUOUS]);
-check("아무것도 적용하지 않는다", real.applied.length, 0);
-check("PENDING 으로 남는다", resolveSyncStatus(realSpecies[0].metadata), "PENDING");
+check("같은 이름 정명 1건만 채택한다", rReal.updated.map(u => u.id), ["sp-107"]);
+check("이름이 다른 가거개별꽃이 AMBIGUOUS 를 만들지 않는다", rReal.skipped.length, 0);
+check("채택된 것은 가거꼬리고사리 정명",
+      real.applied[0].patch.metadata.source_id, "1002511");
+check("학명도 그 정명의 것", real.applied[0].patch.latin, "Asplenium yoshinagae Makino");
 
 // ============================================================
 section("1. 정명 1건 → SYNCED (실응답 행으로 구성)");
@@ -173,8 +185,12 @@ check("patch 를 적용하지 않는다", pine.applied.length, 0);
 check("PENDING 으로 남는다", resolveSyncStatus(pineSpecies[0].metadata), "PENDING");
 
 // ============================================================
-section("3. 만생조팝 — 정명 2건 → AMBIGUOUS");
+section("3. 만생조팝 — 돌아온 것은 만첩조팝나무 → NO_MATCH");
 // ============================================================
+/**
+ * 유통명(만생조팝)으로 물었는데 다른 국명(만첩조팝나무)이 왔다. 정명이 몇 건이든
+ * 이 수종의 후보가 아니다 — 거래 품명을 KNA 국명에 잇는 것은 사람이 정한다.
+ */
 const spiraeaSpecies = [pending("sp-103", "만생조팝")];
 const spiraea = collector();
 const r3 = await svc.syncMetadata(spiraeaSpecies, {
@@ -183,9 +199,19 @@ const r3 = await svc.syncMetadata(spiraeaSpecies, {
 });
 
 check("갱신 없음", r3.updated.length, 0);
-check("사유는 '정명 다건'", r3.skipped.map(s => s.reason), [svc.SKIP_REASON.AMBIGUOUS]);
+check("사유는 '없음' — 이름이 다르다", r3.skipped.map(s => s.reason), [svc.SKIP_REASON.NO_MATCH]);
 check("아무것도 고르지 않는다", spiraea.applied.length, 0);
 check("PENDING 으로 남는다", resolveSyncStatus(spiraeaSpecies[0].metadata), "PENDING");
+
+// 같은 응답을 제 이름(만첩조팝나무)으로 물으면 정명 2건 → 고르지 않는다.
+const doubleSpecies = [pending("sp-108", "만첩조팝나무")];
+const double = collector();
+const r3b = await svc.syncMetadata(doubleSpecies, {
+  invoke: invokeWith(await fixture("scnmSearch-multi.json")),
+  applyPatch: double.applyPatch
+});
+check("같은 이름 정명 2건 → AMBIGUOUS", r3b.skipped.map(s => s.reason), [svc.SKIP_REASON.AMBIGUOUS]);
+check("아무것도 고르지 않는다 (만첩조팝나무)", double.applied.length, 0);
 
 // ============================================================
 section("3-1. 이명만 있으면 채택하지 않는다");
@@ -246,8 +272,10 @@ check("PENDING 으로 남는다", resolveSyncStatus(errSpecies[0].metadata), "PE
 // ============================================================
 section("5. 대상 선별 — PENDING 인 것만");
 // ============================================================
+// sp-201 의 이름은 응답(oneReal)과 같아야 적용까지 간다 — 이름이 다르면
+// PENDING 여부와 상관없이 NO_MATCH 다(9-A).
 const mixed = [
-  pending("sp-201", "수국"),
+  pending("sp-201", "가거꼬리고사리"),
   { id: "sp-202", name: "느티나무", metadata: { sync_status: "USER_EDITED", soil: "사질양토" } },
   { id: "sp-203", name: "산수국",
     metadata: { sync_status: "SYNCED", provider: { name: "kna", record_id: "K1" } } }
@@ -263,6 +291,96 @@ await svc.syncMetadata(mixed, {
 check("사람이 넣은 값은 건드리지 않는다", only.applied.map(a => a.id), ["sp-201"]);
 check("이미 연동된 것도 건드리지 않는다",
       only.applied.some(a => a.id === "sp-203"), false);
+
+// ============================================================
+section("9. 이름 일치 안전장치 — 다른 식물을 채택하지 않는다");
+// ============================================================
+/**
+ * 검색 API 가 검색어를 거르지 않을 때(2026-09-21 실측: `reqPlantGnrlNm=수국` →
+ * totalCount 39603 · 첫 행 가거개별꽃) 무엇이 오든 **이름이 다른 식물은 채택되지
+ * 않아야** 한다.
+ */
+const REAL_ITEMS = realRaw.response.body.items.item;
+const [GAGEO_BYEOLKKOT, GAGEO_ACCEPTED, GAGEO_SYNONYM] = REAL_ITEMS;
+/** 실응답 껍데기에 행만 바꿔 담는다. 값은 원문 그대로다. */
+const withItems = items => JSON.stringify({
+  response: { header: realRaw.response.header,
+              body: { items: { item: items }, numOfRows: 10, pageNo: 1, totalCount: items.length } }
+});
+/** 한 수종을 돌려 보고, 원본 metadata 가 그대로인지도 함께 본다. */
+async function runOne(species, body) {
+  const before = JSON.stringify(species.metadata);
+  const c = collector();
+  const r = await svc.syncMetadata([species], { invoke: invokeWith(body), applyPatch: c.applyPatch,
+                                                now: NOW.toISOString() });
+  return { r, applied: c.applied, species,
+           metadataUntouched: JSON.stringify(species.metadata) === before };
+}
+
+// 9-A · 산수국으로 물었는데 가거개별꽃이 왔다 (실측 행)
+const a1 = await runOne(pending("sp-301", "산수국"), withItems([GAGEO_BYEOLKKOT]));
+check("9-A 정명 1건이라도 이름이 다르면 NO_MATCH", a1.r.skipped.map(s => s.reason),
+      [svc.SKIP_REASON.NO_MATCH]);
+check("9-A 적용하지 않는다", a1.applied.length, 0);
+check("9-A metadata 가 그대로다", a1.metadataUntouched, true);
+
+// 9-A' · 조건이 안 걸린 실응답 그대로 (정명 2 · 이명 1, 모두 이름이 다름)
+const a2 = await runOne(pending("sp-302", "산수국"), await fixture("scnmSearch-success.json"));
+check("9-A' 실응답 그대로 → NO_MATCH", a2.r.skipped.map(s => s.reason), [svc.SKIP_REASON.NO_MATCH]);
+check("9-A' 적용하지 않는다", a2.applied.length, 0);
+check("9-A' metadata 가 그대로다", a2.metadataUntouched, true);
+check("9-A' PENDING 으로 남는다", resolveSyncStatus(a2.species.metadata), "PENDING");
+
+// 9-B · 산수국 정명 1건 — SYNTHETIC (산수국 scnmSearch 실측이 없다)
+const SYN_SANSUGUK = { plantScnmId: "SYNTHETIC-1", plantGnrlNm: "산수국",
+                       plantSpecsScnm: "Hydrangea serrata (Thunb.) Ser.", stpltScnmRltnCdNm: "정명" };
+const b = await runOne(pending("sp-303", "산수국"), withItems([SYN_SANSUGUK]));
+check("9-B 같은 이름 정명 1건 → 갱신", b.r.updated.map(u => u.id), ["sp-303"]);
+check("9-B patch 1건", b.applied.length, 1);
+check("9-B 학명", b.applied[0]?.patch.latin, "Hydrangea serrata (Thunb.) Ser.");
+check("9-B 출처", b.applied[0]?.patch.metadata.provider.name, "kna");
+check("9-B 상태가 SYNCED", b.applied[0]?.patch.metadata.sync_status, "SYNCED");
+
+// 9-B' · 수종 이름이 NFD 로 들어와도 같은 이름이다 (NFC 로 맞춘다)
+const bNfd = await runOne(pending("sp-304", "산수국".normalize("NFD")), withItems([SYN_SANSUGUK]));
+check("9-B' NFD 이름도 일치", bNfd.r.updated.map(u => u.id), ["sp-304"]);
+// 앞뒤 공백은 같은 이름, 부분 일치는 다른 이름
+const bSpace = await runOne(pending("sp-305", " 산수국 "), withItems([SYN_SANSUGUK]));
+check("9-B' 앞뒤 공백은 무시", bSpace.r.updated.map(u => u.id), ["sp-305"]);
+const bPart = await runOne(pending("sp-306", "수국"), withItems([SYN_SANSUGUK]));
+check("9-B' 부분 일치는 쓰지 않는다 (수국 ≠ 산수국)", bPart.r.skipped.map(s => s.reason),
+      [svc.SKIP_REASON.NO_MATCH]);
+
+// 9-C · 산수국 정명 2건 — SYNTHETIC
+const SYN_SANSUGUK_2 = { plantScnmId: "SYNTHETIC-2", plantGnrlNm: "산수국",
+                         plantSpecsScnm: "Hydrangea serrata f. SYNTHETIC", stpltScnmRltnCdNm: "정명" };
+const c2 = await runOne(pending("sp-307", "산수국"), withItems([SYN_SANSUGUK, SYN_SANSUGUK_2]));
+check("9-C 같은 이름 정명 2건 → AMBIGUOUS", c2.r.skipped.map(s => s.reason), [svc.SKIP_REASON.AMBIGUOUS]);
+check("9-C 적용하지 않는다", c2.applied.length, 0);
+// 이름이 다른 정명이 섞여도 같은 이름 1건이면 AMBIGUOUS 가 아니다
+const c3 = await runOne(pending("sp-308", "산수국"), withItems([GAGEO_BYEOLKKOT, SYN_SANSUGUK]));
+check("9-C' 다른 이름 정명은 세지 않는다", c3.r.updated.map(u => u.id), ["sp-308"]);
+check("9-C' 채택된 것은 산수국", c3.applied[0]?.patch.metadata.source_id, "SYNTHETIC-1");
+
+// 9-D · 이명만 — 실측 행 (가거꼬리고사리 이명)
+const d = await runOne(pending("sp-309", "가거꼬리고사리"), withItems([GAGEO_SYNONYM]));
+check("9-D 같은 이름 이명만 → SYNONYM_ONLY", d.r.skipped.map(s => s.reason),
+      [svc.SKIP_REASON.SYNONYM_ONLY]);
+check("9-D 이명을 알려 준다", d.r.skipped[0]?.synonyms,
+      ["Asplenium indicum Sledge var. yoshinagae (Makino) Ching & S.H.Wu"]);
+check("9-D 적용하지 않는다", d.applied.length, 0);
+// 다른 이름의 이명은 SYNONYM_ONLY 도 아니다 — 후보가 아니다
+const d2 = await runOne(pending("sp-310", "산수국"), withItems([GAGEO_SYNONYM]));
+check("9-D' 다른 이름의 이명 → NO_MATCH", d2.r.skipped.map(s => s.reason), [svc.SKIP_REASON.NO_MATCH]);
+
+// 9-E · 국명이 없으면 학명으로 — canonical 끼리 정확히 비교한다 (실측 행)
+const latinOnly = (id, latin) => ({ id, name: "", latin, metadata: { sync_status: "PENDING" } });
+const e1 = await runOne(latinOnly("sp-311", "Asplenium yoshinagae"), await fixture("scnmSearch-success.json"));
+check("9-E 명명자만 다른 학명은 같은 이름", e1.r.updated.map(u => u.id), ["sp-311"]);
+check("9-E 채택된 것은 1002511", e1.applied[0]?.patch.metadata.source_id, "1002511");
+const e2 = await runOne(latinOnly("sp-312", "Hydrangea serrata"), await fixture("scnmSearch-success.json"));
+check("9-E 학명이 다르면 NO_MATCH", e2.r.skipped.map(s => s.reason), [svc.SKIP_REASON.NO_MATCH]);
+check("9-E 적용하지 않는다", e2.applied.length, 0);
 
 // ============================================================
 console.log("\n" + "=".repeat(52));

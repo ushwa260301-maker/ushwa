@@ -478,12 +478,13 @@ check("patch 를 적용하지 않는다", failApplied.length, 0);
 check("PENDING 으로 남는다", resolveSyncStatus(SPECIES[0].metadata), "PENDING");
 
 // 후보가 둘이면 고르지 않는다 — 어느 쪽인지 정할 근거가 없다.
+// 국명은 물어본 이름(산수국)과 같아야 후보로 센다 (speciesService 이름 일치 규칙).
 const ambig = await svc.syncMetadata(SPECIES, {
   invoke: invokeVia(async () => mockRes(JSON.stringify({
     resultCode: "00",
     items: [
-      { plantScnmId: "A", plantSpecsScnm: "X", stpltScnmRltnCdNm: "정명" },
-      { plantScnmId: "B", plantSpecsScnm: "Y", stpltScnmRltnCdNm: "정명" }
+      { plantScnmId: "A", plantGnrlNm: "산수국", plantSpecsScnm: "X", stpltScnmRltnCdNm: "정명" },
+      { plantScnmId: "B", plantGnrlNm: "산수국", plantSpecsScnm: "Y", stpltScnmRltnCdNm: "정명" }
     ]
   }))),
   applyPatch: () => { throw new Error("적용하면 안 된다"); }
