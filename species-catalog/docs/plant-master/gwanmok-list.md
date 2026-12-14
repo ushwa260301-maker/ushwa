@@ -3,7 +3,7 @@
 > 이 파일은 `gwanmok.json` · `groups.json` 에서 만들어진다 — 손으로 고치지 말고 JSON 을 고친 뒤
 > `node species-catalog/tests/build-plant-master-list.mjs` 를 실행한다.
 
-**25종** — REGISTERED 8 · RETRY 2 · QUERY 1 · HUMAN 13 · HOLD 1 · PHASE2 0
+**25종** — REGISTERED 8 · RETRY 2 · QUERY 2 · HUMAN 13 · HOLD 0 · PHASE2 0
 
 > 식물군 분류는 이름으로 본 **예상**이다. species.category 는 쓰지 않았다. 사람이 확인하기 전에는 확정하지 않는다.
 
@@ -30,6 +30,7 @@
 | REGISTERED | 산수국 | 산수국 | — | MVP, plant_taxa | 기본종 후보 | plant_taxa: Hydrangea serrata (Thunb.) Ser. · 범의귀과 · 수국속 · 원문 있음 / T12-2A 첫 적재(2026-09-23). 원문 보존, 생육형 · 개화 7~8월 재현된다. 거래 목록에는 없다 — 거래 '수국'(14/14)과 같은 식물이 아니다. |
 | RETRY | 수국 | 수국 | 수국 14/14 | 거래, MVP | 기본종 후보 (거래 통칭 주의) | 거래 1위. mvp9 조회에서 미등록(추정). 같은 국명 여러 후보가 나오는 이름이라 AMBIGUOUS 가능성 — 자동 매핑 금지. |
 | RETRY | 불두화 | 불두화 | 불두화 2/3 | 거래, MVP | 기본종 후보 | mvp9 · Batch 1 두 번 미등록 — 사유 미기록. 새 client 로 다시 조회해 사유(정확 국명 없음 / 검색 결과 없음 / 오류)를 남긴다. |
+| QUERY | 백당수국 | 백당수국 | 백당수국 1/2 | 거래 | 변종 후보 (plant_images 학명 기준) | 2026-12-14 HOLD → QUERY: plant_images 국명 정확 일치 1건 — 학명 Hydrangea macrophylla var. normalis (E.H.Wilson) H.Hara. 이름이 KNA 자료에 있으므로 정확 일치 조회 대상으로 옮겼다. [확인 필요] 거래에서 부르는 '백당수국'이 이 KNA 국명과 같은 식물인지는 사진·공급처로 확인한다(이름만으로 확정하지 않는다). |
 | QUERY | 갯버들 | 갯버들 | — | 책 | 기본종 후보 | 책: Salix gracilistyla · 양지 · 3~5월 · 1~2m |
 | HUMAN | 바이텍스 | — | 바이텍스 6/27 | 거래 | 속명 음역 | — |
 | HUMAN | 설유화 | — | 설유화 4/44 | 거래 | 유통명 의심 | 조팝나무류 유통명. 어느 종인지 사람이 정한다. |
@@ -44,11 +45,10 @@
 | HUMAN | 무늬쥐똥 | — | 무늬쥐똥 1/1 | 거래 | 품종·무늬명 의심 | — |
 | HUMAN | 보리수 | — | 보리수 1/1 | 거래 | 줄임 이름 의심 | 어느 식물을 가리키는지 이름만으로 정할 수 없다 — 조회할 국명은 사람이 정한다. |
 | HUMAN | 자엽안개 | — | 자엽안개 1/1 | 거래 | 품종·유통명 의심 | — |
-| HOLD | 백당수국 | — | 백당수국 1/2 | 거래 | 불명 | 어떤 식물인지 이름만으로 알 수 없다. |
 
 ## KNA 일괄 조회
 
-정확 일치 조회 대상(`gwanmok-kna-batch.txt`): 수국, 불두화, 갯버들
+정확 일치 조회 대상(`gwanmok-kna-batch.txt`): 수국, 불두화, 백당수국, 갯버들
 
 사람 검토용 후보 수집(`gwanmok-kna-candidates.txt`, 거래 품명 그대로): 바이텍스, 설유화, 사철, 눈향, 붓들레야, 라임라이트, 장미조팝, 만생조팝, 핑크아나벨, 만리향, 무늬쥐똥, 보리수, 자엽안개
 
@@ -66,7 +66,7 @@
 ## 근거
 
 - **trade** — 거래 품명 목록 — 승빈님 제공(2026-09-30 08:53). 품명·category 로 묶인 조회 결과라 같은 품명이 나뉜 경우 건수가 작게 잡혔을 수 있다.
-- **plant_taxa** — Supabase plant_taxa SELECT (2026-09-30) 와 그 원문 재계산(dry-run). 2026-12-14 현재 DB 접근 불가라 다시 확인하지 못했다.
+- **plant_taxa** — Supabase plant_taxa SELECT (2026-09-30) 와 그 원문 재계산(dry-run). 2026-12-14 DB 복구 후 다시 SELECT — 15행·국명 그대로. 같은 날 근거 SQL(plant_images 국명 정확 일치) 결과는 각 항목 note 에 적었다.
 - **book** — data/plant-guide/page-110-111.json — '조경 식물 도감' 110~111쪽. 학명은 책의 표기이며 KNA 로 확인하지 않았다.
 - **mvp** — Plant Master MVP 10 (2026-09 확정) 중 관목.
 - **거래 수치 주의** — 조회문이 품명과 species.category 로 함께 묶었다 — 같은 품명이 category 별로 나뉘면 건수·수량이 작게 잡혔을 수 있다 (예: 스크령하멜른 4/910 vs 3/810).

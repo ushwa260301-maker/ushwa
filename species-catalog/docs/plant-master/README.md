@@ -53,8 +53,8 @@ printf 'KNA_SERVICE_KEY 입력 (화면에 표시되지 않음): '; IFS= read -rs
 
 | 그룹 | 파일 | 종 수 | REGISTERED | RETRY | QUERY | HUMAN | HOLD | PHASE2 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| 초화 | `chohwa.json` | 28 | 2 | 4 | 9 | 11 | 2 | 0 |
-| 관목 | `gwanmok.json` | 25 | 8 | 2 | 1 | 13 | 1 | 0 |
+| 초화 | `chohwa.json` | 28 | 2 | 4 | 10 | 10 | 2 | 0 |
+| 관목 | `gwanmok.json` | 25 | 8 | 2 | 2 | 13 | 0 | 0 |
 | 지피·그라스 | `jipi-grass.json` | 21 | 4 | 2 | 4 | 11 | 0 | 0 |
 | 덩굴 | `deonggul.json` | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | 실내 | `silnae.json` | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
@@ -62,9 +62,12 @@ printf 'KNA_SERVICE_KEY 입력 (화면에 표시되지 않음): '; IFS= read -rs
 | 불명 | `unknown.json` | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
 
 거래 품명 80개는 모두 어느 한 리스트에 정확히 한 번 들어 있다. 지금 KNA 로 조회할 것은
-`all-kna-batch.txt` 의 22종(RETRY 8 · QUERY 14)이다.
+`all-kna-batch.txt` 의 24종(RETRY 8 · QUERY 16)이다.
 
 - KNA PlantResource 는 code 30(등록되지 않은 서비스키)으로 막혀 있다 — 포털 활용신청 상태 확인 필요.
-- Supabase DB 접근 불가(프로젝트 정지 추정) — `<key>-evidence.sql` 은 DB 가 돌아오면 실행한다.
+- Supabase DB 는 2026-12-14 복구됐다(ACTIVE_HEALTHY). 같은 날 근거 SQL 7개(97개 이름)를 읽기 전용으로 실행했다:
+  - plant_taxa 15행 · 국명 그대로 — REGISTERED 15개와 일치.
+  - plant_images 국명 정확 일치 6개: 라벤더 · 로즈마리 · 솔잎금계국(RETRY) · 가우라(QUERY) · 무늬창포 · 백당수국. 나머지 91개는 0건.
+  - 무늬창포(HUMAN)와 백당수국(HOLD)은 이 일치를 근거로 QUERY 로 옮겼다. 국명 일치는 신호일 뿐이라 학명은 KNA 조회·검토로 정한다 — 두 항목의 `[확인 필요]` 참고.
 - 기존 plant_taxa 15행은 네 그룹 리스트에 모두 들어 있다. 그중 Batch 1 일부(개나리·능소화·무궁화·수호초·진달래·회양목)는 원문 없이 파생값만 있고, 철쭉 원문은 요약문으로 보인다 — 키 복구 후 새 client 로 다시 조회해 원문과 함께 덮어쓸지 정한다.
 - 파서 결함: '4월 말~6월 초' 처럼 월 뒤에 말·초가 붙은 구간을 구간으로 읽지 못한다(철쭉 개화 4,6). Mac 에만 있는 파서 수정분과 먼저 합친 뒤 고친다.

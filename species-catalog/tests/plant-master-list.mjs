@@ -58,7 +58,7 @@ section("1. 실제 그룹 데이터");
   const perGroup = GROUPS.order.flatMap(k => B.groupFiles().includes(`${k}.json`) ? B.batchNames(read(`${k}.json`)) : []);
   check("합친 조회 파일 = 그룹 조회 파일을 groups.order 순으로 이은 것", all, perGroup);
   check("합친 조회 파일에 중복 없음", all.length, new Set(all).size);
-  check("합친 조회 22종", all.length, 22);
+  check("합친 조회 24종", all.length, 24);
   for (const [name, body] of Object.entries(files)) {
     check(`${name} 가 JSON 과 일치 (생성 후 손대지 않음)`, fs.readFileSync(path.join(B.DIR, name), "utf8"), body);
   }
@@ -75,7 +75,14 @@ section("1. 실제 그룹 데이터");
         B.batchNames(JIPI).some(n => ["스크령하멜른", "파니쿰 헤비메탈", "모닝라이트"].includes(n)), false);
   check("후보 수집 — 거래 품명 그대로", B.candidateNames(JIPI).includes("스크령하멜른"), true);
   check("후보 수집 — 거래가 없는 HUMAN 은 이름으로", B.candidateNames(JIPI).includes("핑크뮬리"), true);
-  check("관목 조회 파일 — 수국·불두화·갯버들", B.batchNames(GWANMOK), ["수국", "불두화", "갯버들"]);
+  check("관목 조회 파일 — 수국·불두화·백당수국·갯버들", B.batchNames(GWANMOK), ["수국", "불두화", "백당수국", "갯버들"]);
+  // 2026-12-14 근거 SQL: plant_images 국명 정확 일치가 확인된 이름만 HUMAN/HOLD → QUERY 로 옮겼다.
+  const entryOf = (d, n) => d.entries.find(e => e.name === n);
+  check("무늬창포 — plant_images 일치로 QUERY (조회명 = 거래 품명)",
+        [entryOf(DATA, "무늬창포").status, entryOf(DATA, "무늬창포").knaQuery], ["QUERY", "무늬창포"]);
+  check("백당수국 — plant_images 일치로 QUERY (조회명 = 거래 품명)",
+        [entryOf(GWANMOK, "백당수국").status, entryOf(GWANMOK, "백당수국").knaQuery], ["QUERY", "백당수국"]);
+  check("무늬창포는 사람 검토 후보에서 빠진다", B.candidateNames(DATA).includes("무늬창포"), false);
   check("관목 줄임 이름(사철·눈향)은 조회 파일 밖", B.batchNames(GWANMOK).some(n => ["사철", "눈향", "사철나무", "눈향나무"].includes(n)), false);
   check("산수국은 거래 밖 MVP 로 관목", GROUPS.extra["산수국"], { group: "gwanmok", source: "mvp" });
   check("원문 없는 Batch 1 행은 rawText false",

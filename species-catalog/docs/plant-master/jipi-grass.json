@@ -5,7 +5,7 @@
   "title": "Plant Master — 지피·그라스 리스트",
   "basis": {
     "trade": "거래 품명 목록 — 승빈님 제공(2026-09-30 08:53). 품명·category 로 묶인 조회 결과라 같은 품명이 나뉜 경우 건수가 작게 잡혔을 수 있다.",
-    "plant_taxa": "Supabase plant_taxa SELECT (2026-09-30) 와 그 원문 재계산(dry-run). 2026-12-14 현재 DB 접근 불가라 다시 확인하지 못했다.",
+    "plant_taxa": "Supabase plant_taxa SELECT (2026-09-30) 와 그 원문 재계산(dry-run). 2026-12-14 DB 복구 후 다시 SELECT — 15행·국명 그대로. 같은 날 근거 SQL: 이 그룹 21개 이름 모두 plant_images 국명 정확 일치 0건.",
     "book": "data/plant-guide/page-110-111.json — '조경 식물 도감' 110~111쪽. 학명은 책의 표기이며 KNA 로 확인하지 않았다.",
     "mvp": "Plant Master MVP 10 (2026-09 확정) 중 그라스.",
     "plan": "T12-2B+ 외래 재배종 계획(라벤더·로즈마리·핑크뮬리) 중 그라스."

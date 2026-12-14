@@ -4,7 +4,7 @@
   "title": "Plant Master — 초화 리스트",
   "basis": {
     "trade": "거래 품명 목록 — 승빈님 제공(2026-09-30 08:53). 품명·category 로 묶인 조회 결과라 같은 품명이 나뉜 경우 건수가 작게 잡혔을 수 있다.",
-    "plant_taxa": "Supabase plant_taxa SELECT (2026-09-30). 원문 재계산 결과 포함. 2026-12-14 현재 DB 접근 불가(프로젝트 정지 추정)라 다시 확인하지 못했다.",
+    "plant_taxa": "Supabase plant_taxa SELECT (2026-09-30). 원문 재계산 결과 포함. 2026-12-14 DB 복구 후 다시 SELECT — 15행·국명 그대로. 같은 날 근거 SQL(plant_images 국명 정확 일치) 결과는 각 항목 note 에 적었다.",
     "book": "data/plant-guide/page-110-111.json — '조경 식물 도감' 110~111쪽. 학명은 책의 표기이며 KNA 로 확인하지 않았다.",
     "mvp": "Plant Master MVP 10 (2026-09 확정) 중 초화."
   },
@@ -71,7 +71,7 @@
           "qty": 9
         }
       ],
-      "note": "plant_images 국명 일치 보고(2026-09-30). Batch 1 에서 미등록 — 사유 미기록. T12-2B+ 외래 재배종 후보."
+      "note": "plant_images 국명 일치 보고(2026-09-30), 2026-12-14 재확인 1건 — 학명 Lavandula angustifolia Mill. (국명 신호일 뿐 학명 확정 아님). Batch 1 에서 미등록 — 사유 미기록. T12-2B+ 외래 재배종 후보."
     },
     {
       "name": "로즈마리",
@@ -88,7 +88,7 @@
           "qty": 27
         }
       ],
-      "note": "plant_images 국명 일치 보고(2026-09-30). Batch 1 미등록 — 사유 미기록. '클리핑 로즈마리'(1/7)는 별개 품명으로 둔다."
+      "note": "plant_images 국명 일치 보고(2026-09-30), 2026-12-14 재확인 1건 — 학명 Rosmarinus officinalis L. (국명 신호일 뿐 학명 확정 아님). Batch 1 미등록 — 사유 미기록. '클리핑 로즈마리'(1/7)는 별개 품명으로 둔다."
     },
     {
       "name": "솔잎금계국",
@@ -105,7 +105,7 @@
           "qty": 20
         }
       ],
-      "note": "plant_images 국명 일치 보고(2026-09-30). Batch 1 미등록 — 사유 미기록. '자그레브'(1/6)는 품종 의심이라 연결하지 않는다."
+      "note": "plant_images 국명 일치 보고(2026-09-30), 2026-12-14 재확인 1건 — 학명 Coreopsis verticillata L. (국명 신호일 뿐 학명 확정 아님). Batch 1 미등록 — 사유 미기록. '자그레브'(1/6)는 품종 의심이라 연결하지 않는다."
     },
     {
       "name": "붓꽃",
@@ -191,7 +191,7 @@
         "height": "60~100cm",
         "landscape_use": "둔치/화단"
       },
-      "note": "책은 꽃색 두 가지를 따로 싣는다 — 같은 종의 색상 구분이라 한 항목으로 둔다. KNA 국명이 '가우라'인지는 조회로 확인."
+      "note": "책은 꽃색 두 가지를 따로 싣는다 — 같은 종의 색상 구분이라 한 항목으로 둔다. KNA 국명이 '가우라'인지는 조회로 확인. 2026-12-14 plant_images 국명 정확 일치 1건 — 학명 Gaura lindheimeri Engelm. & A.Gray (책 학명과 같은 종명. 신호일 뿐 확정 아님)."
     },
     {
       "name": "각시원추리",
@@ -448,9 +448,9 @@
     },
     {
       "name": "무늬창포",
-      "knaQuery": null,
-      "status": "HUMAN",
-      "nameType": "품종·무늬명 의심",
+      "knaQuery": "무늬창포",
+      "status": "QUERY",
+      "nameType": "재배품종 (plant_images 학명 기준)",
       "sources": [
         "trade"
       ],
@@ -460,7 +460,8 @@
           "cases": 1,
           "qty": 3
         }
-      ]
+      ],
+      "note": "2026-12-14 HUMAN → QUERY: plant_images 국명 정확 일치 1건 — 학명 Acorus calamus 'Argenteostriatus'. 거래 품명이 KNA 자료의 국명 그대로라 정확 일치 조회 대상으로 옮겼다. [확인 필요] 재배품종 단위를 plant_taxa 에 넣을지는 검토·승인 단계에서 정한다."
     },
     {
       "name": "자그레브",
