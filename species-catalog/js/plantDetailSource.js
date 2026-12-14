@@ -78,7 +78,7 @@ export function sourceLabel(code) {
 /** 테이블이 아직 없을 때 PostgREST 가 주는 코드. 이건 장애가 아니라 "미적재" 다. */
 const MISSING_TABLE = new Set(["42P01", "PGRST205", "PGRST204"]);
 
-function isMissingTable(error) {
+export function isMissingTable(error) {
   return !!error && MISSING_TABLE.has(String(error.code || ""));
 }
 

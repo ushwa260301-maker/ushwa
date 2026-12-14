@@ -1741,6 +1741,43 @@ html.debug-mode .debug-only { display: revert !important; }
   font-size: 12px;
 }
 
+/* 기준정보 목록 (T12-4) — 정적 도감 결과와 같은 격자, 글자만 기준정보에 맞춘다.
+   정적 카드는 dt 가 작은 머리말이지만, 여기서는 국명이 카드의 주인이다. */
+/* 정적 도감 결과가 없을 때 빈 격자가 간격(gap · margin)만 차지하지 않게. */
+#pgResults:empty { display: none; }
+
+.pg-taxa-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.pg-taxa-title small { font-weight: 400; margin-left: 6px; }
+
+.pg-taxa-item { cursor: pointer; }
+
+.pg-taxa-item dt {
+  font-size: 15px;
+  color: var(--color-text);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.pg-taxa-item dd {
+  font-size: 13px;
+  font-weight: 400;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.pg-taxa-meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.pg-taxa-empty { grid-column: 1 / -1; margin: 0; }
+
 /* KNA 원문 (T12-2B) — 접어 두고 펼쳐 읽는다. */
 .pg-raw details + details { margin-top: 6px; }
 

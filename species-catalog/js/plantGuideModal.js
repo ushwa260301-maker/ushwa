@@ -7,8 +7,11 @@
  *   · **조회 전용**. Species 를 생성/수정하지 않고 guide_id 도 저장하지 않는다.
  *   · LocalStorage · Sync 를 사용하지 않는다.
  *   · Cloud 는 **읽기만** 한다 (T12-1 UI-1) — `plant_taxa` · `plant_images`
- *     SELECT 뿐이고, 39,603종을 LocalStorage 에 내려받지 않는다. 조회는
+ *     SELECT 뿐이고, 39,603종을 LocalStorage 에 내려받지 않는다. 상세 조회는
  *     상세를 열 때 그 한 종에 대해서만 일어난다.
+ *   · 기준정보 목록·검색 (T12-4) — `plant_taxa` 를 모달을 열 때 목록으로,
+ *     검색어가 있으면 국명·학명 **정확 일치**로 읽는다(`plantTaxaSource`).
+ *     정적 도감(책) 검색은 그대로 두고 결과를 섞지 않는다.
  *   · `species` · `invoice_items` · `ocr_corrections` 는 읽지 않는다.
  *   · app.js / state.js 를 import 하지 않는다 — 운영 데이터와 접점이 0 이라
  *     app.js 를 경유할 필요가 없고, 그래서 기존 부팅 흐름도 건드리지 않는다.
@@ -23,8 +26,12 @@ import { load, search, getById, listLoaded, status } from "./plantGuideStore.js"
 import { canonicalScientificName } from "../services/scientificName.js";
 import { fetchDetail, mergeDetail, resolveScientificName, sourceLabel }
   from "./plantDetailSource.js";
+import { listTaxa, searchTaxa } from "./plantTaxaSource.js";
 
 const SEARCH_DEBOUNCE_MS = 200;
+
+/** 기준정보 목록에 한 번에 보여 주는 최대 건수. */
+const TAXA_LIMIT = 50;
 
 const els = {};
 let wired = false;
@@ -69,6 +76,11 @@ function init() {
   els.dShapeBox    = document.getElementById("pgdShapeBox");
   els.dShape       = document.getElementById("pgdShape");
 
+  // 기준정보 목록 (T12-4)
+  els.taxaBox     = document.getElementById("pgTaxaBox");
+  els.taxaCount   = document.getElementById("pgTaxaCount");
+  els.taxaResults = document.getElementById("pgTaxaResults");
+
   els.openBtn.addEventListener("click", open);
   els.modal.querySelectorAll("[data-close-guide]").forEach(el =>
     el.addEventListener("click", close));
@@ -84,6 +96,18 @@ function init() {
   els.results.addEventListener("click", e => {
     const row = e.target.closest("[data-guide-id]");
     if (row) showDetail(row.dataset.guideId);
+  });
+
+  els.taxaResults?.addEventListener("click", e => {
+    const row = e.target.closest("[data-taxa-index]");
+    if (row) openTaxa(Number(row.dataset.taxaIndex));
+  });
+  els.taxaResults?.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const row = e.target.closest("[data-taxa-index]");
+    if (!row) return;
+    e.preventDefault();
+    openTaxa(Number(row.dataset.taxaIndex));
   });
 
   wired = true;
@@ -103,6 +127,9 @@ async function open() {
   els.status.textContent = "도감을 불러오는 중…";
   els.query.focus();
 
+  // 기준정보 목록은 정적 도감을 기다리지 않는다 — 서로 다른 출처다.
+  refreshTaxa("");
+
   // 도감 로드를 직접 트리거한다 (search("") 는 빈 검색어에서 조기 반환하므로 부적합).
   await load();
   const st = status();
@@ -121,6 +148,7 @@ function close() {
 async function runSearch() {
   const q = els.query.value.trim();
   els.detail.hidden = true;
+  refreshTaxa(q);
   if (!q) {
     els.results.innerHTML = "";
     els.status.textContent = "검색어를 입력하세요.";
@@ -130,7 +158,8 @@ async function runSearch() {
   const rows = await search(q, { limit: 30 });
   if (!rows.length) {
     els.results.innerHTML = "";
-    els.status.textContent = `"${q}" 결과 없음`;
+    // 이 줄은 정적 도감(책) 결과만 말한다 — 기준정보 결과는 아래 칸이 따로 적는다.
+    els.status.textContent = `"${q}" — 도감(책)에는 없습니다.`;
     return;
   }
 
@@ -141,6 +170,73 @@ async function runSearch() {
       <dt>${escape(r.name)}</dt>
       <dd>${escape(r.scientific_name || "—")} · p.${escape(String(r.page))}</dd>
     </div>`).join("");
+}
+
+/** 기준정보 목록에서 지금 보이는 행. 카드의 번호로 되찾는다. */
+let taxaRows = [];
+
+/** 마지막 기준정보 조회의 순번 — 늦게 온 응답이 지금 검색어의 결과를 덮지 않게. */
+let taxaToken = 0;
+
+/**
+ * 기준정보 목록·검색 (T12-4).
+ *
+ * 검색어가 없으면 전체 목록, 있으면 국명·학명 **정확 일치**다. Cloud 에 연결할
+ * 수 없으면(미설정·미로그인) 칸째 숨긴다 — 정적 도감만으로도 화면은 완결이다.
+ */
+async function refreshTaxa(q) {
+  if (!els.taxaBox || !els.taxaResults) return;
+  const token = ++taxaToken;
+  const client = await getCloudClient();
+  if (token !== taxaToken) return;
+  if (!client) { els.taxaBox.hidden = true; taxaRows = []; return; }
+
+  const query = String(q ?? "").trim();
+  const res = query
+    ? await searchTaxa(client, query, { limit: TAXA_LIMIT })
+    : await listTaxa(client, { limit: TAXA_LIMIT });
+  if (token !== taxaToken) return;
+  renderTaxa(res.rows, query, res.error);
+}
+
+function renderTaxa(rows, query, error) {
+  taxaRows = rows;
+  els.taxaBox.hidden = false;
+  els.taxaCount.textContent = query ? `${rows.length}건` : `${rows.length}종`;
+
+  if (!rows.length) {
+    const msg = error ? "기준정보를 불러오지 못했습니다."
+      : query ? `"${query}" 와 이름이 같은 식물이 기준정보에 없습니다.`
+      : "기준정보가 없습니다.";
+    els.taxaResults.innerHTML = `<p class="muted pg-taxa-empty">${escape(msg)}</p>`;
+    return;
+  }
+
+  els.taxaResults.innerHTML = rows.map((r, i) => `
+    <div class="hist-stat pg-taxa-item" data-taxa-index="${i}" role="button" tabindex="0"
+         title="${escape(r.scientific_name)}">
+      <dt>${escape(r.korean_name || "—")}</dt>
+      <dd>${escape(canonicalScientificName(r.scientific_name || "") || "—")}</dd>
+      <p class="pg-taxa-meta">${escape(taxaMeta(r))}</p>
+    </div>`).join("");
+}
+
+/** 카드 요약 한 줄 — 과 · 속 · 생육형 · 개화 · 광조건. 없는 값은 빼고 적는다. */
+export function taxaMeta(r) {
+  const bloom = formatFloweringMonths(r?.flowering_months);
+  return [r?.family, r?.genus, r?.growth_form,
+          bloom && `개화 ${bloom}`, r?.sunlight && `광조건 ${r.sunlight}`]
+    .map(v => String(v ?? "").trim()).filter(Boolean).join(" · ") || "—";
+}
+
+/**
+ * 기준정보 카드 → 상세. 목록에서 받은 값으로 먼저 그리고, 원문과 대표 이미지는
+ * 상세 조회(`fetchDetail`, 학명 canonical 완전 일치)가 채운다.
+ */
+function openTaxa(index) {
+  const r = taxaRows[index];
+  if (!r) return;
+  renderDetailFor({ ...r, name: r.korean_name || "" });
 }
 
 /** 값이 없으면 자리표시자. 빈 문자열을 그대로 넣으면 칸이 무너진다. */
@@ -217,6 +313,8 @@ async function renderDetailFor(guide) {
 
   render(base);
   els.detail.hidden = false;
+  // 목록이 길면 상세가 화면 밖에 열린다 — 눌러도 아무 일이 없는 것처럼 보인다.
+  els.detail.scrollIntoView?.({ block: "start" });
 
   const client = await getCloudClient();
   if (!client) return;
@@ -253,6 +351,7 @@ export async function openByName(rawName) {
 
   await open();
   els.query.value = query;
+  refreshTaxa(query);
 
   // ① 정적 도감에 정확히 같은 이름이 있으면 그것을 쓴다.
   const hit = listLoaded().find(e => e.name === query || e.scientific_name === query);
