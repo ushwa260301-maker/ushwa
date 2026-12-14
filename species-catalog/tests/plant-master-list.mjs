@@ -28,6 +28,7 @@ function section(t) { console.log(`\n── ${t} ${"─".repeat(Math.max(0, 48 -
 const read = f => JSON.parse(fs.readFileSync(path.join(B.DIR, f), "utf8"));
 const DATA = read("chohwa.json");
 const JIPI = read("jipi-grass.json");
+const GWANMOK = read("gwanmok.json");
 const GROUPS = read("groups.json");
 const TRADE = read(B.TRADE_FILE);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -42,14 +43,15 @@ section("1. 실제 그룹 데이터");
   check("지피·그라스 검증 통과", errs(JIPI), []);
   check("거래 품명 80개", TRADE.rows.length, 80);
   check("groups.json 이 80개 모두 분류", Object.keys(GROUPS.trade).length, 80);
-  check("그룹 파일 목록", B.groupFiles(), ["chohwa.json", "jipi-grass.json"]);
+  check("그룹 파일 목록", B.groupFiles(), ["chohwa.json", "deonggul.json", "gwanmok.json", "jipi-grass.json"]);
   const { errors, files } = B.build();
   check("build 오류 없음", errors, []);
-  check("그룹마다 생성물 4개", Object.keys(files).length, 8);
+  check("그룹마다 생성물 4개", Object.keys(files).length, B.groupFiles().length * 4);
   for (const [name, body] of Object.entries(files)) {
     check(`${name} 가 JSON 과 일치 (생성 후 손대지 않음)`, fs.readFileSync(path.join(B.DIR, name), "utf8"), body);
   }
-  for (const [label, d] of [["초화", DATA], ["지피·그라스", JIPI]]) {
+  check("관목 검증 통과", errs(GWANMOK), []);
+  for (const [label, d] of [["초화", DATA], ["지피·그라스", JIPI], ["관목", GWANMOK]]) {
     const batch = B.batchNames(d);
     check(`${label} 조회 파일 — QUERY · RETRY 만`, d.entries.filter(e => batch.includes(e.knaQuery))
       .every(e => e.status === "QUERY" || e.status === "RETRY"), true);
@@ -61,6 +63,18 @@ section("1. 실제 그룹 데이터");
         B.batchNames(JIPI).some(n => ["스크령하멜른", "파니쿰 헤비메탈", "모닝라이트"].includes(n)), false);
   check("후보 수집 — 거래 품명 그대로", B.candidateNames(JIPI).includes("스크령하멜른"), true);
   check("후보 수집 — 거래가 없는 HUMAN 은 이름으로", B.candidateNames(JIPI).includes("핑크뮬리"), true);
+  check("관목 조회 파일 — 수국·불두화·갯버들", B.batchNames(GWANMOK), ["수국", "불두화", "갯버들"]);
+  check("관목 줄임 이름(사철·눈향)은 조회 파일 밖", B.batchNames(GWANMOK).some(n => ["사철", "눈향", "사철나무", "눈향나무"].includes(n)), false);
+  check("산수국은 거래 밖 MVP 로 관목", GROUPS.extra["산수국"], { group: "gwanmok", source: "mvp" });
+  check("원문 없는 Batch 1 행은 rawText false",
+        GWANMOK.entries.filter(e => ["무궁화", "진달래", "회양목", "영춘화", "개나리"].includes(e.name)).every(e => e.taxa.rawText === false), true);
+  // plant_taxa 2026-09-30 SELECT 의 15행 — REGISTERED 는 이 목록과 정확히 같아야 한다.
+  // DB 가 바뀌면(적재 · 삭제) 이 목록과 그룹 파일을 함께 고친다.
+  const TAXA_2026_09_30 = ["감둥사초", "개나리", "구절초", "금계국", "남천", "능소화", "띠", "맥문동",
+                           "무궁화", "산수국", "수호초", "영춘화", "진달래", "철쭉", "회양목"];
+  const registered = B.groupFiles().flatMap(f => read(f).entries.filter(e => e.status === "REGISTERED").map(e => e.name));
+  check("REGISTERED = plant_taxa 15행 (빠짐도 남음도 없음)",
+        registered.slice().sort((a, b) => a.localeCompare(b, "ko")), TAXA_2026_09_30);
   check("교목은 초화 항목에 없다",
         DATA.entries.some(e => (e.trade || []).some(t => GROUPS.trade[t.name] === "gyomok")), false);
 }

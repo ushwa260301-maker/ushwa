@@ -172,6 +172,10 @@
     "핑크뮬리": {
       "group": "jipi-grass",
       "source": "plan"
+    },
+    "산수국": {
+      "group": "gwanmok",
+      "source": "mvp"
     }
   },
   "status_legend": {
