@@ -3,7 +3,7 @@
 > 이 파일은 `deonggul.json` · `groups.json` 에서 만들어진다 — 손으로 고치지 말고 JSON 을 고친 뒤
 > `node species-catalog/tests/build-plant-master-list.mjs` 를 실행한다.
 
-**1종** — REGISTERED 1 · RETRY 0 · QUERY 0 · HUMAN 0 · HOLD 0
+**1종** — REGISTERED 1 · RETRY 0 · QUERY 0 · HUMAN 0 · HOLD 0 · PHASE2 0
 
 > 식물군 분류는 이름으로 본 **예상**이다. species.category 는 쓰지 않았다. 사람이 확인하기 전에는 확정하지 않는다.
 
@@ -14,6 +14,7 @@
 - **QUERY** — 표준 국명 형태 — 그대로 KNA 정확 일치 조회
 - **HUMAN** — 유통명·속명 음역·품종·색상명 — 조회할 KNA 국명을 사람이 정한다. 그대로 조회하면 후보 목록만 얻는다
 - **HOLD** — 식물이 무엇인지 이름만으로 알 수 없음 — 보류
+- **PHASE2** — Phase 2 대상(교목 등) — 지금은 조회하지 않는다. 이름과 거래 근거만 기록해 둔다
 
 ## 목록
 

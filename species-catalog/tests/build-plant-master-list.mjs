@@ -22,8 +22,9 @@
  *   · 그룹 파일의 항목은 groups.json 이 그 그룹으로 분류한 품명과 **정확히** 맞는다 —
  *     빠진 품명도, 다른 그룹의 품명도 없다. 거래가 없는 항목은 groups.extra 에 있다.
  *   · 항목의 거래 건수·수량은 원본과 같다 — 옮겨 적다 틀리지 않게.
- *   · 조회할 국명(knaQuery)은 QUERY · RETRY · REGISTERED 에만 있고, HUMAN · HOLD 에는
- *     없다 — 사람이 정하기 전의 이름을 조회 파일에 넣지 않는다.
+ *   · 조회할 국명(knaQuery)은 QUERY · RETRY · REGISTERED 에 반드시 있고, HUMAN · HOLD 에는
+ *     없다 — 사람이 정하기 전의 이름을 조회 파일에 넣지 않는다. PHASE2(교목 등)는 이름
+ *     형태를 기록해 둘 수 있지만 조회 파일에는 들어가지 않는다.
  *   · REGISTERED 는 plant_taxa 값(taxa)을 갖는다.
  *
  * DB 와 네트워크를 쓰지 않는다.
@@ -37,8 +38,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DIR = path.join(HERE, "..", "docs", "plant-master");
 export const TRADE_FILE = "trade-names-2026-09-30.json";
 
-export const STATUS_ORDER = ["REGISTERED", "RETRY", "QUERY", "HUMAN", "HOLD"];
+export const STATUS_ORDER = ["REGISTERED", "RETRY", "QUERY", "HUMAN", "HOLD", "PHASE2"];
 const NEEDS_QUERY = new Set(["REGISTERED", "RETRY", "QUERY"]);
+/** 조회명을 가지면 안 되는 상태 — 사람이 정하기 전이거나 무엇인지 모른다. PHASE2 는 둘 다 허용. */
+const NO_QUERY = new Set(["HUMAN", "HOLD"]);
 
 const SOURCE_LABEL = { trade: "거래", mvp: "MVP", book: "책", plan: "계획", plant_taxa: "plant_taxa" };
 
@@ -78,7 +81,7 @@ export function validate(data, trade, groups) {
     if (!STATUS_ORDER.includes(e.status)) errors.push(`${at}: 모르는 status ${e.status}`);
     const hasQuery = typeof e.knaQuery === "string" && e.knaQuery.trim() !== "";
     if (NEEDS_QUERY.has(e.status) && !hasQuery) errors.push(`${at}: ${e.status} 인데 knaQuery 가 없다`);
-    if (!NEEDS_QUERY.has(e.status) && e.knaQuery != null) errors.push(`${at}: ${e.status} 인데 knaQuery 가 있다`);
+    if (NO_QUERY.has(e.status) && e.knaQuery != null) errors.push(`${at}: ${e.status} 인데 knaQuery 가 있다`);
     if (e.status === "REGISTERED" && !e.taxa) errors.push(`${at}: REGISTERED 인데 taxa 가 없다`);
     if (!Array.isArray(e.sources) || !e.sources.length) errors.push(`${at}: sources 가 없다`);
 

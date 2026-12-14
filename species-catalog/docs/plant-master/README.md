@@ -51,13 +51,18 @@ printf 'KNA_SERVICE_KEY 입력 (화면에 표시되지 않음): '; IFS= read -rs
 
 ## 지금 상태 (2026-12-14)
 
-| 그룹 | 파일 | 종 수 | REGISTERED | RETRY | QUERY | HUMAN | HOLD |
-|---|---|---:|---:|---:|---:|---:|---:|
-| 초화 | `chohwa.json` | 28 | 2 | 4 | 9 | 11 | 2 |
-| 지피·그라스 | `jipi-grass.json` | 21 | 4 | 2 | 4 | 11 | 0 |
-| 관목 | `gwanmok.json` | 25 | 8 | 2 | 1 | 13 | 1 |
-| 덩굴 | `deonggul.json` | 1 | 1 | 0 | 0 | 0 | 0 |
-| 실내 · 교목(Phase 2) · 불명 | — | 거래 품명만 `groups.json` 에 분류 | | | | | |
+| 그룹 | 파일 | 종 수 | REGISTERED | RETRY | QUERY | HUMAN | HOLD | PHASE2 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 초화 | `chohwa.json` | 28 | 2 | 4 | 9 | 11 | 2 | 0 |
+| 관목 | `gwanmok.json` | 25 | 8 | 2 | 1 | 13 | 1 | 0 |
+| 지피·그라스 | `jipi-grass.json` | 21 | 4 | 2 | 4 | 11 | 0 | 0 |
+| 덩굴 | `deonggul.json` | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 실내 | `silnae.json` | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| 교목 (Phase 2) | `gyomok.json` | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
+| 불명 | `unknown.json` | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
+
+거래 품명 80개는 모두 어느 한 리스트에 정확히 한 번 들어 있다. 지금 KNA 로 조회할 것은
+`all-kna-batch.txt` 의 22종(RETRY 8 · QUERY 14)이다.
 
 - KNA PlantResource 는 code 30(등록되지 않은 서비스키)으로 막혀 있다 — 포털 활용신청 상태 확인 필요.
 - Supabase DB 접근 불가(프로젝트 정지 추정) — `<key>-evidence.sql` 은 DB 가 돌아오면 실행한다.

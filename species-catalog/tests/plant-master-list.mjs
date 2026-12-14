@@ -43,7 +43,14 @@ section("1. 실제 그룹 데이터");
   check("지피·그라스 검증 통과", errs(JIPI), []);
   check("거래 품명 80개", TRADE.rows.length, 80);
   check("groups.json 이 80개 모두 분류", Object.keys(GROUPS.trade).length, 80);
-  check("그룹 파일 목록", B.groupFiles(), ["chohwa.json", "deonggul.json", "gwanmok.json", "jipi-grass.json"]);
+  check("그룹 파일 목록", B.groupFiles(),
+        ["chohwa.json", "deonggul.json", "gwanmok.json", "gyomok.json", "jipi-grass.json", "silnae.json", "unknown.json"]);
+  const listed = B.groupFiles().flatMap(f => read(f).entries.flatMap(e => (e.trade || []).map(t => t.name)));
+  check("거래 품명 80개가 리스트 전체에서 정확히 한 번씩", [listed.length, new Set(listed).size], [80, 80]);
+  const GYOMOK = read("gyomok.json");
+  check("교목은 모두 PHASE2", GYOMOK.entries.every(e => e.status === "PHASE2"), true);
+  check("PHASE2 는 조회 파일 밖 (조회명이 있어도)", B.batchNames(GYOMOK), []);
+  check("PHASE2 는 조회명을 가질 수 있다", errs(GYOMOK), []);
   const { errors, files } = B.build();
   check("build 오류 없음", errors, []);
   check("그룹마다 생성물 4개 + 합친 조회 파일 2개", Object.keys(files).length, B.groupFiles().length * 4 + 2);
