@@ -1,0 +1,27 @@
+{
+  "_fixture_source": "spec_example",
+  "_note": "명세 기반 예시. 실제 KNA 응답 아님. 실제 응답을 받으면 이 파일을 교체하고 두 _ 키를 지운다 (T11-4.1).",
+  "resultCode": "00",
+  "resultMsg": "NORMAL SERVICE",
+  "items": [
+    {
+      "plantId": "KNA00000054321",
+      "koreanName": "설유화",
+      "scientificName": "Spiraea prunifolia Siebold & Zucc.",
+      "familyName": "Rosaceae",
+      "genusName": "Spiraea",
+      "floweringPeriod": "4월경",
+      "fruitingPeriod": "6월",
+      "habitat": "양지",
+      "plantType": "낙엽활엽관목",
+      "nativeStatus": "자생",
+      "description": "흰 꽃이 풍성하게 피는 관목.",
+      "images": [
+        {
+          "imageUrl": "https://example.kna.go.kr/images/spiraea-prunifolia-flower.jpg",
+          "caption": "꽃"
+        }
+      ]
+    }
+  ]
+}

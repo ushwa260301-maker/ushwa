@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "key": "unknown",
+  "group": "불명",
+  "title": "Plant Master — 불명 (이름만으로 식물을 알 수 없음)",
+  "basis": {
+    "trade": "거래 품명 목록 — 승빈님 제공(2026-09-30 08:53). 품명·category 로 묶인 조회 결과라 같은 품명이 나뉜 경우 건수가 작게 잡혔을 수 있다."
+  },
+  "entries": [
+    {
+      "name": "프랭크보이",
+      "knaQuery": null,
+      "status": "HOLD",
+      "nameType": "품종 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "프랭크보이",
+          "cases": 1,
+          "qty": 10
+        }
+      ],
+      "note": "어느 식물의 품종인지 알 수 없다."
+    },
+    {
+      "name": "난",
+      "knaQuery": null,
+      "status": "HOLD",
+      "nameType": "너무 포괄적인 이름",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "난",
+          "cases": 1,
+          "qty": 3
+        }
+      ],
+      "note": "난초류 전체를 가리킬 수 있다."
+    },
+    {
+      "name": "미칸",
+      "knaQuery": null,
+      "status": "HOLD",
+      "nameType": "불명",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "미칸",
+          "cases": 1,
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "name": "구아바",
+      "knaQuery": null,
+      "status": "HOLD",
+      "nameType": "불명 (과수 · 실내)",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "구아바",
+          "cases": 1,
+          "qty": 1
+        }
+      ],
+      "note": "식물은 짐작되지만 조경 그룹을 정할 근거가 없다."
+    },
+    {
+      "name": "셀렉스",
+      "knaQuery": null,
+      "status": "HOLD",
+      "nameType": "불명",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "셀렉스",
+          "cases": 1,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "name": "아비스",
+      "knaQuery": null,
+      "status": "HOLD",
+      "nameType": "불명",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "아비스",
+          "cases": 1,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "name": "여우꼬리",
+      "knaQuery": null,
+      "status": "HOLD",
+      "nameType": "불명",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "여우꼬리",
+          "cases": 1,
+          "qty": 1
+        }
+      ],
+      "note": "'여우꼬리맨드라미'(초화)와 별개 품명이라 잇지 않는다."
+    }
+  ]
+}

@@ -53,7 +53,9 @@ const MIGRATIONS = [
   "2026-07-28_protect_user_role.sql",
   "2026-07-30_save_invoice_species_order_fix.sql",
   "2026-07-31_add_uploaded_by_rls.sql",
-  "2026-07-31_supplier_alias.sql"
+  "2026-07-31_supplier_alias.sql",
+  "2026-09-21_plant_images.sql",
+  "2026-09-23_plant_taxa.sql"
 ];
 
 /**

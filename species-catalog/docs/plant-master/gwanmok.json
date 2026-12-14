@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "key": "gwanmok",
+  "group": "관목",
+  "title": "Plant Master — 관목 리스트",
+  "basis": {
+    "trade": "거래 품명 목록 — 승빈님 제공(2026-09-30 08:53). 품명·category 로 묶인 조회 결과라 같은 품명이 나뉜 경우 건수가 작게 잡혔을 수 있다.",
+    "plant_taxa": "Supabase plant_taxa SELECT (2026-09-30) 와 그 원문 재계산(dry-run). 2026-12-14 현재 DB 접근 불가라 다시 확인하지 못했다.",
+    "book": "data/plant-guide/page-110-111.json — '조경 식물 도감' 110~111쪽. 학명은 책의 표기이며 KNA 로 확인하지 않았다.",
+    "mvp": "Plant Master MVP 10 (2026-09 확정) 중 관목."
+  },
+  "entries": [
+    {
+      "name": "철쭉", "knaQuery": "철쭉", "status": "REGISTERED", "nameType": "기본종 후보 (거래 통칭 주의)",
+      "sources": ["trade", "plant_taxa"],
+      "trade": [{ "name": "철쭉", "cases": 13, "qty": 141 }],
+      "taxa": { "scientific_name": "Rhododendron schlippenbachii Maxim.", "family": "진달래과", "genus": "진달래속",
+                "rawText": true,
+                "unreproduced": ["원문이 KNA 서술 문체가 아닌 짧은 요약문으로 보인다 [확인 필요]",
+                                 "개화 4,6 — 파서가 '4월 말~6월 초' 를 구간으로 읽지 못해 5월이 빠졌다"] },
+      "note": "거래의 '철쭉' 은 산철쭉·영산홍 등을 통칭하기도 한다 — 거래 품명을 이 학명에 잇는 것은 사람이 정한다."
+    },
+    {
+      "name": "무궁화", "knaQuery": "무궁화", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["trade", "plant_taxa"],
+      "trade": [{ "name": "무궁화", "cases": 12, "qty": 12 }],
+      "taxa": { "scientific_name": "Hibiscus syriacus L.", "family": "아욱과", "genus": "무궁화속",
+                "rawText": false,
+                "unreproduced": ["개화 8,9 — 형태 원문 없음", "생육환경 원문이 '양수로서...' 로 잘려 있다"] },
+      "note": "Batch 1. 키 복구 후 새 client 로 다시 조회해 원문과 함께 채울지 정한다."
+    },
+    {
+      "name": "진달래", "knaQuery": "진달래", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["trade", "plant_taxa"],
+      "trade": [{ "name": "진달래", "cases": 6, "qty": 12 }],
+      "taxa": { "scientific_name": "Rhododendron mucronulatum Turcz.", "family": "진달래과", "genus": "진달래속",
+                "rawText": false, "unreproduced": ["광조건 양지 · 개화 3,4 — 원문 없음"] },
+      "note": "Batch 1. 원문 없이 파생값만 있다."
+    },
+    {
+      "name": "남천", "knaQuery": "남천", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["trade", "mvp", "plant_taxa"],
+      "trade": [{ "name": "남천", "cases": 4, "qty": 60 }],
+      "taxa": { "scientific_name": "Nandina domestica Thunb.", "family": "매자나무과", "genus": "남천속",
+                "rawText": true, "unreproduced": [] },
+      "note": "원문 보존. 개화 6~7월은 원문에서 재현된다(열매 10월은 빠진다)."
+    },
+    {
+      "name": "회양목", "knaQuery": "회양목", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["trade", "plant_taxa"],
+      "trade": [{ "name": "회양목", "cases": 2, "qty": 550 }],
+      "taxa": { "scientific_name": "Buxus sinica (Rehder & E.H.Wilson) M.Cheng var. insularis (Nakai) M.Cheng",
+                "family": "회양목과", "genus": "회양목속",
+                "rawText": false, "unreproduced": ["개화 3,4 — 원문 없음"] },
+      "note": "Batch 1. 원문 없이 파생값만 있다."
+    },
+    {
+      "name": "영춘화", "knaQuery": "영춘화", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["trade", "plant_taxa"],
+      "trade": [{ "name": "영춘화", "cases": 1, "qty": 200 }],
+      "taxa": { "scientific_name": "Jasminum nudiflorum Lindl.", "family": "물푸레나무과", "genus": "영춘화속",
+                "rawText": false, "unreproduced": [] },
+      "note": "Batch 1. 원문이 없다 — 이름·과·속만 있고 생육형·개화·광조건은 비어 있다."
+    },
+    {
+      "name": "개나리", "knaQuery": "개나리", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["trade", "plant_taxa"],
+      "trade": [{ "name": "개나리", "cases": 1, "qty": 80 }],
+      "taxa": { "scientific_name": "Forsythia koreana (Rehder) Nakai", "family": "물푸레나무과", "genus": "개나리속",
+                "rawText": false, "unreproduced": ["광조건 '양지 · 음지' · 개화 3,4 — 원문 없음"] },
+      "note": "Batch 1. 원문 없이 파생값만 있다."
+    },
+    {
+      "name": "산수국", "knaQuery": "산수국", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["mvp", "plant_taxa"],
+      "trade": [],
+      "taxa": { "scientific_name": "Hydrangea serrata (Thunb.) Ser.", "family": "범의귀과", "genus": "수국속",
+                "rawText": true, "unreproduced": [] },
+      "note": "T12-2A 첫 적재(2026-09-23). 원문 보존, 생육형 · 개화 7~8월 재현된다. 거래 목록에는 없다 — 거래 '수국'(14/14)과 같은 식물이 아니다."
+    },
+    {
+      "name": "수국", "knaQuery": "수국", "status": "RETRY", "nameType": "기본종 후보 (거래 통칭 주의)",
+      "sources": ["trade", "mvp"],
+      "trade": [{ "name": "수국", "cases": 14, "qty": 14 }],
+      "note": "거래 1위. mvp9 조회에서 미등록(추정). 같은 국명 여러 후보가 나오는 이름이라 AMBIGUOUS 가능성 — 자동 매핑 금지."
+    },
+    {
+      "name": "불두화", "knaQuery": "불두화", "status": "RETRY", "nameType": "기본종 후보",
+      "sources": ["trade", "mvp"],
+      "trade": [{ "name": "불두화", "cases": 2, "qty": 3 }],
+      "note": "mvp9 · Batch 1 두 번 미등록 — 사유 미기록. 새 client 로 다시 조회해 사유(정확 국명 없음 / 검색 결과 없음 / 오류)를 남긴다."
+    },
+    {
+      "name": "갯버들", "knaQuery": "갯버들", "status": "QUERY", "nameType": "기본종 후보",
+      "sources": ["book"],
+      "trade": [],
+      "book": { "names": ["갯버들"], "scientific_name": "Salix gracilistyla",
+                "light": "양지", "flowering": [3, 5], "height": "1~2m", "landscape_use": "수변" }
+    },
+    {
+      "name": "바이텍스", "knaQuery": null, "status": "HUMAN", "nameType": "속명 음역",
+      "sources": ["trade"],
+      "trade": [{ "name": "바이텍스", "cases": 6, "qty": 27 }]
+    },
+    {
+      "name": "설유화", "knaQuery": null, "status": "HUMAN", "nameType": "유통명 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "설유화", "cases": 4, "qty": 44 }],
+      "note": "조팝나무류 유통명. 어느 종인지 사람이 정한다."
+    },
+    {
+      "name": "사철", "knaQuery": null, "status": "HUMAN", "nameType": "줄임 이름 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "사철", "cases": 2, "qty": 100 }],
+      "note": "'사철나무' 로 바꾸지 않는다 — 조회할 국명은 사람이 정한다."
+    },
+    {
+      "name": "눈향", "knaQuery": null, "status": "HUMAN", "nameType": "줄임 이름 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "눈향", "cases": 2, "qty": 6 }],
+      "note": "'눈향나무' 로 바꾸지 않는다."
+    },
+    {
+      "name": "붓들레야", "knaQuery": null, "status": "HUMAN", "nameType": "속명 음역",
+      "sources": ["trade"],
+      "trade": [{ "name": "붓들레야", "cases": 2, "qty": 2 }]
+    },
+    {
+      "name": "라임라이트", "knaQuery": null, "status": "HUMAN", "nameType": "품종 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "라임라이트", "cases": 1, "qty": 20 }],
+      "note": "어느 기본종에도 연결하지 않는다."
+    },
+    {
+      "name": "장미조팝", "knaQuery": null, "status": "HUMAN", "nameType": "유통명 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "장미조팝", "cases": 1, "qty": 8 }]
+    },
+    {
+      "name": "만생조팝", "knaQuery": null, "status": "HUMAN", "nameType": "유통명 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "만생조팝", "cases": 1, "qty": 5 }],
+      "note": "'만첩조팝나무' 와 다른 이름이다 — 잇지 않는다."
+    },
+    {
+      "name": "핑크아나벨", "knaQuery": null, "status": "HUMAN", "nameType": "품종 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "핑크아나벨", "cases": 1, "qty": 2 }]
+    },
+    {
+      "name": "무늬쥐똥", "knaQuery": null, "status": "HUMAN", "nameType": "품종·무늬명 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "무늬쥐똥", "cases": 1, "qty": 1 }]
+    },
+    {
+      "name": "자엽안개", "knaQuery": null, "status": "HUMAN", "nameType": "품종·유통명 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "자엽안개", "cases": 1, "qty": 1 }]
+    },
+    {
+      "name": "만리향", "knaQuery": null, "status": "HUMAN", "nameType": "유통명 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "만리향", "cases": 1, "qty": 1 }]
+    },
+    {
+      "name": "보리수", "knaQuery": null, "status": "HUMAN", "nameType": "줄임 이름 의심",
+      "sources": ["trade"],
+      "trade": [{ "name": "보리수", "cases": 1, "qty": 1 }],
+      "note": "어느 식물을 가리키는지 이름만으로 정할 수 없다 — 조회할 국명은 사람이 정한다."
+    },
+    {
+      "name": "백당수국", "knaQuery": null, "status": "HOLD", "nameType": "불명",
+      "sources": ["trade"],
+      "trade": [{ "name": "백당수국", "cases": 1, "qty": 2 }],
+      "note": "어떤 식물인지 이름만으로 알 수 없다."
+    }
+  ]
+}

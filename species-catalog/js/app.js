@@ -29,8 +29,37 @@ import { initDebugPanel } from "./debugPanel.js";
 import { initAuthGate } from "./auth.js";
 import { mirrorSaveInvoice, mirrorUpdateInvoice, mirrorDeleteInvoice, mirrorSaveSpecies, mirrorDeleteSpecies, mirrorSaveAttachment, mirrorSaveOcrCorrection, mirrorSaveSupplierAlias, fetchAll } from "./cloudStore.js";
 import { addPending, removePending, listPending, hasPending, setLastSync, replayAction } from "./syncManager.js";
-import { nextId } from "./utils.js";
+import { isCloudConfigured } from "./supabaseClient.js";
+import { nextId, normalizeMetadata, withMetadata } from "./utils.js";
 import { sanitizeAnalysis, dropContact, scrubStoredData } from "./sanitize.js";
+import { syncAfterSave, SYNC_OUTCOME } from "./plantSync.js";
+
+// ============================================================
+// 신규 ID 발급 가드 (S1-P0-1 · P0-2)
+// ============================================================
+
+/**
+ * LOCAL_CACHE 상태에서 새 번호를 발급하려 할 때 사용자에게 보일 문구.
+ * 저장을 조용히 건너뛰지 않는다 — 문제를 숨기지 않는 것이 이 가드의 목적이다.
+ */
+const NEW_ID_BLOCKED_MSG =
+  "Cloud 동기화가 끝나지 않아 새 번호를 발급할 수 없습니다 — 동기화 후 다시 시도해 주세요";
+
+/**
+ * 새 `inv-` / `sp-` 번호를 지금 발급해도 안전한가.
+ *
+ * `nextId()` 는 로컬 배열의 최대 번호 + 1 로 채번한다(utils.js). 로컬이
+ * Cloud 보다 뒤처진 LOCAL_CACHE 상태에서 채번하면 이미 쓰인 번호가 다시
+ * 나온다 — inv-066~068 · sp-060~063 사고의 기전이다.
+ *
+ * Cloud 미설정(LocalStorage 단독 모드)에서는 비교 대상이 없으므로 기존
+ * 동작을 그대로 둔다. 그렇게 하지 않으면 로컬 전용 사용자는 아무것도
+ * 등록할 수 없게 된다.
+ */
+function canIssueNewId() {
+  if (!isCloudConfigured()) return true;
+  return state.dataSource === "CLOUD";
+}
 
 // ============================================================
 // Business-logic mutation helpers
@@ -64,6 +93,8 @@ async function saveSpecies(payload, id) {
       toast("수정되었습니다");
     }
   } else {
+    // 신규 수종 — 새 sp- 번호가 필요하다. LOCAL_CACHE 면 발급을 막는다.
+    if (!canIssueNewId()) { toast(NEW_ID_BLOCKED_MSG); return; }
     speciesId = nextId("sp", state.data.species);
     state.data.species.push({ id: speciesId, ...meta });
     toast("추가되었습니다");
@@ -94,6 +125,20 @@ async function saveSpecies(payload, id) {
     // pending 선기록 — 미러 중 브라우저가 종료돼도 유실되지 않게 한다.
     addPending("species", speciesId);
     reportSync(await mirrorSaveSpecies(savedSpecies), "species", speciesId, "수종 저장");
+
+    // 저장이 끝난 뒤 도감 정보를 채운다 (T11-5).
+    // 부가 작업이므로 실패해도 저장을 되돌리지 않는다 — 다음 저장 때 다시
+    // 시도된다(실패하면 sync_status 가 PENDING 으로 남기 때문).
+    const synced = await syncAfterSave(state.data.species.find(s => s.id === speciesId));
+    if (synced.outcome === SYNC_OUTCOME.SYNCED) {
+      persistAndRerender();
+      toast("식물 정보를 불러왔습니다");
+    } else if (synced.outcome === SYNC_OUTCOME.AMBIGUOUS) {
+      // 후보가 여럿이면 고르지 않는다 — 사람이 정해야 한다.
+      toast("식물 DB 에 같은 이름이 여러 건입니다 — 직접 선택해 주세요");
+    } else if (synced.outcome === SYNC_OUTCOME.FAILED) {
+      toast("식물 정보를 불러오지 못했습니다 — 저장은 완료됐습니다");
+    }
   }
 }
 
@@ -152,7 +197,10 @@ function extractSpeciesMeta(payload) {
     bloomMonths: payload.bloomMonths || [],
     colors: payload.colors || [],
     suppliers: payload.suppliers || [],
-    notes: payload.notes || ""
+    notes: payload.notes || "",
+    // 도감 메타데이터는 Species 레코드 안에 함께 산다 — storage.js 가 species
+    // 배열을 통째로 직렬화하므로 저장·불러오기·JSON 내보내기가 자동으로 따라온다.
+    metadata: normalizeMetadata(payload.metadata)
   };
 }
 
@@ -428,6 +476,9 @@ async function saveInvoice(header, items, extras = {}) {
     }
 
     // (c) create new — "possible" without a user pick and "new" both land here
+    // 새 sp- 번호가 필요한 지점이다. LOCAL_CACHE 면 여기서 멈춘다 (S1-P0-2).
+    // 검사를 push 앞에 두어, 중단돼도 state.data.species 에 흔적이 남지 않는다.
+    if (!canIssueNewId()) throw new Error(NEW_ID_BLOCKED_MSG);
     const created = {
       id: nextSp(),
       name: trimmed,
@@ -446,6 +497,11 @@ async function saveInvoice(header, items, extras = {}) {
   });
 
   // 2. Create the Invoice header.
+  // 새 inv- 번호를 발급하는 유일한 지점이다. LOCAL_CACHE 면 로컬 목록이
+  // Cloud 보다 작을 수 있어 이미 쓰인 번호가 나온다 (S1-P0-1).
+  // 기존 거래 수정은 updateInvoice 가 담당하며 번호를 만들지 않으므로
+  // 이 검사와 무관하다 — LOCAL_CACHE 에서도 계속 허용된다.
+  if (!canIssueNewId()) throw new Error(NEW_ID_BLOCKED_MSG);
   const invoice = {
     id: nextId("inv", state.data.invoices),
     invoiceDate: header.invoiceDate,
@@ -555,10 +611,28 @@ async function saveInvoice(header, items, extras = {}) {
  * @param {string} invoiceId
  * @param {{invoiceDate,invoiceNumber,supplier,supplierPhone,supplierAddress}} header
  * @param {Array<{id?:string, speciesId?:string, speciesName:string, spec:string, unit:string, quantity:number, unitPrice:number, amount:number}>} items
+ * @returns {Promise<boolean>} 저장했으면 true. 거부하면 false — 거래를 못
+ *   찾았거나, LOCAL_CACHE 라 신규 수종을 만들 수 없는 경우다. 거부 사유는
+ *   여기서 toast 로 알리므로, 호출자는 성공 토스트만 억제하면 된다.
  */
 async function updateInvoice(invoiceId, header, items) {
   const inv = state.data.invoices.find(i => i.id === invoiceId);
-  if (!inv) { toast("거래를 찾을 수 없습니다"); return; }
+  if (!inv) { toast("거래를 찾을 수 없습니다"); return false; }
+
+  // 기존 거래 수정 자체는 LOCAL_CACHE 에서도 허용한다 — 번호를 만들지 않기
+  // 때문이다. 다만 이 함수는 매칭되지 않는 품목명을 만나면 **신규 species 를
+  // 자동 생성**한다(아래 (c) 분기). 그 경로만 막는다.
+  //
+  // 검사는 반드시 state 를 건드리기 전에 한다. 아래 2번에서 items 를 먼저
+  // 지우므로, 루프 도중에 중단하면 품목이 사라진 채로 남는다.
+  if (!canIssueNewId()) {
+    const needsNewSpecies = (items || []).some(raw => {
+      if (raw.speciesId && state.data.species.some(s => s.id === raw.speciesId)) return false;
+      const verdict = matchSpecies((raw.speciesName || "").trim(), state.data.species);
+      return !(verdict.status === "match" && verdict.species);
+    });
+    if (needsNewSpecies) { toast(NEW_ID_BLOCKED_MSG); return false; }
+  }
 
   // 1. Patch header
   inv.invoiceDate     = header.invoiceDate;
@@ -638,6 +712,7 @@ async function updateInvoice(invoiceId, header, items) {
     addPending("invoice", invoiceId);
     reportSync(await mirrorUpdateInvoice(inv, itemRows, refSpecies), "invoice", invoiceId, "거래 수정");
   }
+  return true;
 }
 
 /**
@@ -898,6 +973,7 @@ async function loadCloudFirst(localData) {
     if (hasPending()) {
       await flushPendingWrites(localData);
       if (hasPending()) {
+        state.dataSource = "LOCAL_CACHE";
         console.info("[app] data source: LOCAL_CACHE (pending 보호 — 미동기 변경 유지)");
         return localData;
       }
@@ -905,15 +981,26 @@ async function loadCloudFirst(localData) {
 
     const cloud = await fetchAll();               // 미설정 → null
     if (isCloudUsable(cloud)) {
+      // Cloud 의 species 에는 metadata 컬럼이 없다(스키마 미확장). 그대로
+      // 채택하면 로컬에 입력해 둔 도감 정보가 사라지므로, 같은 id 의 로컬
+      // metadata 를 이어 붙인다. Cloud 에 없으면 빈 metadata 객체가 붙는다.
+      const localMetaById = new Map(
+        (localData?.species || []).map(s => [s.id, normalizeMetadata(s.metadata)]));
+      const cloudSpecies = cloud.species.map(s => ({
+        ...s,
+        metadata: localMetaById.get(s.id) || normalizeMetadata(s.metadata)
+      }));
+
       const merged = {
         categories:   localData?.categories || [],   // meta 는 로컬 보존 (Cloud 에 없음)
         colors:       localData?.colors || [],
-        species:      cloud.species,
+        species:      cloudSpecies,
         invoices:     cloud.invoices,
         invoiceItems: cloud.invoiceItems
       };
       storage.save(merged);                        // 오프라인 대비 캐시 갱신
       setLastSync();
+      state.dataSource = "CLOUD";
       console.info("[app] data source: CLOUD");
       // 공급처 매칭용 런타임 데이터. storage.save 는 4개 키만 쓰므로
       // LocalStorage 스키마에는 들어가지 않는다 — 캐시 폴백 시에는 없다.
@@ -922,6 +1009,7 @@ async function loadCloudFirst(localData) {
   } catch (err) {
     console.warn("[app] cloud read failed:", err?.message || err);
   }
+  state.dataSource = "LOCAL_CACHE";
   console.info("[app] data source: LOCAL_CACHE");
   return localData;
 }
@@ -955,6 +1043,7 @@ function wireToolbar() {
     try {
       const parsed = await importJson(file);
       if (!confirm(`${parsed.species.length}개 수종으로 덮어씁니다. 계속?`)) return;
+      parsed.species = (parsed.species || []).map(withMetadata);
       // 이 조치 이전에 내보낸 백업에는 연락처·OCR 원문이 들어 있을 수 있다.
       // 부팅 시 정리(scrubStoredData)와 같은 규칙을 가져오기에도 적용한다.
       state.data = scrubStoredData(parsed).data;
@@ -971,6 +1060,7 @@ function wireToolbar() {
     if (!confirm("모든 사용자 데이터를 지우고 시드 데이터로 초기화합니다. 계속?")) return;
     try {
       const seed = await loadSeed();
+      seed.species = (seed.species || []).map(withMetadata);
       state.data = seed;
       persistAndRerender();
       toast("시드 데이터로 초기화되었습니다");
@@ -1089,6 +1179,11 @@ async function init() {
   // 실패/빈결과/미로그인/오프라인 → 위 LocalStorage(data) 유지.
   // storage.load() 는 위에서 그대로 폴백으로 존속한다 (제거하지 않음).
   data = await loadCloudFirst(data);
+
+  // metadata 가 없는 Species 에 빈 객체를 붙인다. 시드·LocalStorage·Cloud·
+  // 가져오기 어느 경로로 들어왔든 이 지점을 지나므로, 모달과 카드는 metadata
+  // 가 항상 있다고 가정할 수 있다 (기존 Species 자동 호환).
+  data.species = (data.species || []).map(withMetadata);
 
   state.data = data;
 
