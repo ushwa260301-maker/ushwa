@@ -31,8 +31,14 @@ Species Catalog 는 국가표준식물목록 39,603종 전체를 만드는 일�
 가린다. Mac 에서 안전하게 넣는 한 줄:
 
 ```bash
-printf 'KNA_SERVICE_KEY 입력 (화면에 표시되지 않음): '; IFS= read -rs KNA_SERVICE_KEY; echo; KNA_SERVICE_KEY="$KNA_SERVICE_KEY" node --no-warnings species-catalog/tests/kna-batch-normalize.mjs --names-file=species-catalog/docs/plant-master/chohwa-kna-batch.txt --out=../chohwa-kna-result.json; unset KNA_SERVICE_KEY
+printf 'KNA_SERVICE_KEY 입력 (화면에 표시되지 않음): '; IFS= read -rs KNA_SERVICE_KEY; echo; KNA_SERVICE_KEY="$KNA_SERVICE_KEY" node --no-warnings species-catalog/tests/kna-batch-normalize.mjs --names-file=species-catalog/docs/plant-master/all-kna-batch.txt --out=../plant-master-kna-result.json; unset KNA_SERVICE_KEY
 ```
+
+- `all-kna-batch.txt` 는 모든 그룹의 조회 파일을 합친 것이다(그룹 하나만이면 `<key>-kna-batch.txt`).
+- 결과 검토: `node species-catalog/tests/kna-batch-review.mjs --result=../plant-master-kna-result.json` —
+  `--group` 이 없으면 모든 그룹을 맥락으로 읽어 책 학명과 대조한다.
+- 사람 검토 이름의 KNA 후보를 모으려면 `all-kna-candidates.txt` 로 같은 명령을 돌린다. 정확 일치가
+  아니면 채택되지 않고 후보 목록만 남는다.
 
 ## 지키는 규칙
 

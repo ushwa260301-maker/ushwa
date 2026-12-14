@@ -4,6 +4,7 @@
  *
  *   node species-catalog/tests/kna-batch-review.mjs --result=../chohwa-kna-result.json
  *   node species-catalog/tests/kna-batch-review.mjs --result=../chohwa-kna-result.json --approve=../chohwa-approved.txt
+ *   node species-catalog/tests/kna-batch-review.mjs --result=… --group=jipi-grass   # 그룹 하나만 맥락으로 (기본: 모든 그룹)
  *
  * 합의된 흐름의 ④ 사람 검토 · ⑤ 등록 확정 자리다. **DB 에 접속하지 않는다.**
  * SQL 은 만들기만 하고 실행하지 않는다 — 실행은 사람이 SQL Editor 에서 한다.
@@ -152,6 +153,25 @@ function renderReview(report, byQuery, rows) {
   return L.join("\n");
 }
 
+const PM_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "plant-master");
+
+/**
+ * 검토 맥락(거래 · 책) — `--group=<key>` 면 그 그룹만, 없으면 **모든 그룹 파일**을 합친다
+ * (all-kna-batch.txt 로 조회한 결과를 검토할 때).
+ */
+export function loadGroupContext(key = "") {
+  const files = key ? [`${key}.json`]
+    : fs.readdirSync(PM_DIR).filter(f => f.endsWith(".json") && f !== "groups.json" && !f.startsWith("trade-names-"));
+  const entries = [];
+  for (const f of files) {
+    const p = path.join(PM_DIR, f);
+    if (!fs.existsSync(p)) continue;
+    const d = JSON.parse(fs.readFileSync(p, "utf8"));
+    if (Array.isArray(d.entries) && d.key) entries.push(...d.entries);
+  }
+  return entries.length ? { entries } : null;
+}
+
 function arg(argv, name) {
   const hit = argv.find(a => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : "";
@@ -160,11 +180,10 @@ function arg(argv, name) {
 function main(argv) {
   const resultFile = arg(argv, "result");
   if (!resultFile) { console.error("✗ --result=<일괄 조회 결과 JSON> 이 필요합니다."); process.exit(1); }
-  const groupName = arg(argv, "group") || "chohwa";
+  const groupName = arg(argv, "group");
   const approveFile = arg(argv, "approve");
   const report = JSON.parse(fs.readFileSync(resultFile, "utf8"));
-  const groupPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "plant-master", `${groupName}.json`);
-  const group = fs.existsSync(groupPath) ? JSON.parse(fs.readFileSync(groupPath, "utf8")) : null;
+  const group = loadGroupContext(groupName);
   const approved = approveFile ? readNames(fs.readFileSync(approveFile, "utf8")) : null;
 
   const out = review(report, group, approved);

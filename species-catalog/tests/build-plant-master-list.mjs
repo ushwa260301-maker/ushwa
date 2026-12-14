@@ -241,22 +241,40 @@ export function groupFiles() {
     .filter(f => readJson(f).key === f.replace(/\.json$/, "")).sort();
 }
 
+/**
+ * 모든 그룹을 합친 조회 파일 — groups.order 순서, 이름 중복은 한 번만.
+ * 키가 복구되면 명령 한 번으로 전 그룹을 조회한다.
+ */
+export function combined(datas, groups, pick) {
+  const out = [];
+  for (const key of groups.order) {
+    const d = datas.find(x => x.key === key);
+    if (!d) continue;
+    for (const n of pick(d)) if (!out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
 export function build() {
   const trade = readJson(TRADE_FILE);
   const groups = readJson("groups.json");
   const errors = validateGroups(groups, trade);
   const files = {};
+  const datas = [];
   for (const f of groupFiles()) {
     const data = readJson(f);
     const errs = validate(data, trade, groups);
     errors.push(...errs);
     if (errs.length) continue;
     const key = data.key;
+    datas.push(data);
     files[`${key}-list.md`] = renderMarkdown(data, trade, groups);
     files[`${key}-kna-batch.txt`] = batchNames(data).join("\n") + "\n";
     files[`${key}-kna-candidates.txt`] = candidateNames(data).join("\n") + "\n";
     files[`${key}-evidence.sql`] = evidenceSql(data, key);
   }
+  files["all-kna-batch.txt"] = combined(datas, groups, batchNames).join("\n") + "\n";
+  files["all-kna-candidates.txt"] = combined(datas, groups, candidateNames).join("\n") + "\n";
   return { errors, files: errors.length ? {} : files };
 }
 

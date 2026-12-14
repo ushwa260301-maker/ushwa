@@ -46,7 +46,12 @@ section("1. 실제 그룹 데이터");
   check("그룹 파일 목록", B.groupFiles(), ["chohwa.json", "deonggul.json", "gwanmok.json", "jipi-grass.json"]);
   const { errors, files } = B.build();
   check("build 오류 없음", errors, []);
-  check("그룹마다 생성물 4개", Object.keys(files).length, B.groupFiles().length * 4);
+  check("그룹마다 생성물 4개 + 합친 조회 파일 2개", Object.keys(files).length, B.groupFiles().length * 4 + 2);
+  const all = files["all-kna-batch.txt"].trim().split("\n");
+  const perGroup = GROUPS.order.flatMap(k => B.groupFiles().includes(`${k}.json`) ? B.batchNames(read(`${k}.json`)) : []);
+  check("합친 조회 파일 = 그룹 조회 파일을 groups.order 순으로 이은 것", all, perGroup);
+  check("합친 조회 파일에 중복 없음", all.length, new Set(all).size);
+  check("합친 조회 22종", all.length, 22);
   for (const [name, body] of Object.entries(files)) {
     check(`${name} 가 JSON 과 일치 (생성 후 손대지 않음)`, fs.readFileSync(path.join(B.DIR, name), "utf8"), body);
   }
@@ -241,6 +246,24 @@ section("6. 검토 시트 · 승인 · SQL");
 
   check("작은따옴표는 SQL 안에서 겹쳐 쓴다",
         R.toSql([{ ...row, korean_name: "a'b" }]).includes("'a''b'"), true);
+}
+
+// ============================================================
+section("7. 검토 맥락 — 그룹 하나 · 모든 그룹");
+// ============================================================
+{
+  const R = await import("./kna-batch-review.mjs");
+  const allCtx = R.loadGroupContext();
+  const total = B.groupFiles().reduce((n, f) => n + read(f).entries.length, 0);
+  check("모든 그룹 항목을 합친다", allCtx.entries.length, total);
+  check("그룹 하나만", R.loadGroupContext("jipi-grass").entries.length, JIPI.entries.length);
+  check("없는 그룹이면 맥락 없음", R.loadGroupContext("없는그룹"), null);
+  // 합친 결과를 검토할 때도 책 학명 대조가 된다 (갈대는 지피·그라스 파일에 있다)
+  const K = await import("../services/knaPlantResource.js");
+  const rec = K.toNormalizedPlant({ plantPilbkNo: "TEST-9", plantGnrlNm: "갈대", plantSpecsScnm: "Phragmites TESTalis Trin.",
+                                    shpe: "꽃은 8~9월에 핀다. (테스트 문장)" }, { fetchedAt: "2026-12-14T00:00:00.000Z" });
+  const rv = R.review({ results: [{ query: "갈대", status: "FOUND", record: rec }], summary: { FOUND: 1 } }, allCtx, null);
+  check("모든 그룹 맥락에서 책 학명 대조", rv.markdown.includes("책 학명과 다름 (책: Phragmites communis)"), true);
 }
 
 // ============================================================
