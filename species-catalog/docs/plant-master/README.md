@@ -1,0 +1,50 @@
+# Plant Master — 식물군별 기준 목록
+
+Species Catalog 는 국가표준식물목록 39,603종 전체를 만드는 일이 아니다. 조경 현장에서
+실제로 쓰는 식물을 **식물군별로** 검증해 쌓는다. 39,603종은 Phase 2 의 데이터 풀이다.
+
+```
+초화 → 관목 → 지피·그라스 → 덩굴·실내식물 → 교목 (Phase 2)
+```
+
+> 2026-09 에 ROADMAP.md 에 적었던 원칙의 요약이다. 그 수정분은 커밋 전에 사라졌다
+> (2026-12-14 컨테이너 교체). 여기 적은 것은 이 대화에서 확인되는 내용뿐이다 —
+> 원문은 ROADMAP 을 다시 정리할 때 확정한다 [확인 필요].
+
+## 흐름
+
+```
+① 거래 품명 · MVP · 책  →  ② 그룹 리스트 (<group>.json)
+→ ③ KNA 일괄 조회 (정확 일치)  →  ④ 사람 검토  →  ⑤ 승인  →  ⑥ plant_taxa 적재 (사람이 실행)
+```
+
+| 단계 | 파일 · 명령 | 하는 일 |
+|---|---|---|
+| ② | `chohwa.json` → `node species-catalog/tests/build-plant-master-list.mjs` | 검증 후 `chohwa-list.md` · `chohwa-kna-batch.txt` · `chohwa-kna-candidates.txt` · `chohwa-evidence.sql` 생성. `--check` 는 최신인지 확인만 |
+| ② 근거 | `chohwa-evidence.sql` (SELECT 만) | `plant_images` 국명 일치 · `plant_taxa` 등록 여부. 국명 일치는 신호일 뿐 학명 확정이 아니다 |
+| ③ | `KNA_SERVICE_KEY=… node species-catalog/tests/kna-batch-normalize.mjs --names-file=… --out=…` | 이름마다 `plantPilbkSearch` → `plantPilbkInfo`, 국명 정확 일치 1건만 FOUND. 인증·승인·사용량 오류면 첫 건에서 멈춘다. DB 에 쓰지 않는다 |
+| ④⑤ | `node species-catalog/tests/kna-batch-review.mjs --result=… [--approve=…]` | 검토표 · plant_taxa 행 후보 · 승인분만 upsert SQL. FOUND 가 아닌 승인은 거절. SQL 은 실행하지 않는다 |
+| 1건 확인 | `node species-catalog/tests/probe-kna-plant-resource.mjs [--name=…]` | 호출 하나를 자세히 — HTTP · resultCode · 후보 · 필드 · normalized record |
+
+키는 환경변수로만 받는다. 출력과 결과 파일에서 `serviceKey` 값과 키의 세 형태(원문·디코딩·인코딩)를
+가린다. Mac 에서 안전하게 넣는 한 줄:
+
+```bash
+printf 'KNA_SERVICE_KEY 입력 (화면에 표시되지 않음): '; IFS= read -rs KNA_SERVICE_KEY; echo; KNA_SERVICE_KEY="$KNA_SERVICE_KEY" node --no-warnings species-catalog/tests/kna-batch-normalize.mjs --names-file=species-catalog/docs/plant-master/chohwa-kna-batch.txt --out=../chohwa-kna-result.json; unset KNA_SERVICE_KEY
+```
+
+## 지키는 규칙
+
+- 국명 **정확 일치**(NFC + 앞뒤 공백)만 채택한다. 부분 일치 · 유사도 · 첫 결과 채택은 쓰지 않는다.
+- 같은 국명이 2건 이상이면 고르지 않는다(AMBIGUOUS). 검색 결과가 잘렸으면 유일함을 증명할 수 없다(INCOMPLETE).
+- 유통명 · 품종명 · 색상명은 기본종에 자동으로 잇지 않는다(예: 스크령하멜른 → 수크령 금지).
+- `species.category` 는 식물군 판단에 쓰지 않는다.
+- 원본 없는 값을 만들지 않는다. 뽑은 값은 원문과 함께 저장한다.
+- `scnmSearch` · `reqPlantGnrlNm` 은 쓰지 않는다 — 검색어를 거르지 않는다(2026-09-21 실측: totalCount 39603).
+
+## 지금 상태 (2026-12-14)
+
+- 초화 28종: REGISTERED 2 · RETRY 4 · QUERY 9 · HUMAN 11 · HOLD 2 — `chohwa-list.md`.
+- KNA PlantResource 는 code 30(등록되지 않은 서비스키)으로 막혀 있다 — 포털 활용신청 상태 확인 필요.
+- Supabase DB 접근 불가(프로젝트 정지 추정) — `chohwa-evidence.sql` 은 DB 가 돌아오면 실행한다.
+- 기존 plant_taxa 15행 중 Batch 1 일부(개나리·능소화·무궁화·수호초·진달래·회양목)는 원문 없이 파생값만 있다 — 키 복구 후 새 client 로 다시 조회해 원문과 함께 덮어쓸지 정한다.

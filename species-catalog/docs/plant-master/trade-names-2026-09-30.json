@@ -1,0 +1,407 @@
+{
+ "schema": 1,
+ "source": "승빈님 제공 거래 품명 목록 (2026-09-30 08:53, 세션 기록에서 그대로 추출)",
+ "caveat": "조회문이 품명과 species.category 로 함께 묶었다 — 같은 품명이 category 별로 나뉘면 건수·수량이 작게 잡혔을 수 있다 (예: 스크령하멜른 4/910 vs 3/810).",
+ "rows": [
+  {
+   "name": "수국",
+   "cases": 14,
+   "qty": 14
+  },
+  {
+   "name": "철쭉",
+   "cases": 13,
+   "qty": 141
+  },
+  {
+   "name": "이팝나무",
+   "cases": 13,
+   "qty": 13
+  },
+  {
+   "name": "목련",
+   "cases": 12,
+   "qty": 12
+  },
+  {
+   "name": "무궁화",
+   "cases": 12,
+   "qty": 12
+  },
+  {
+   "name": "구절초",
+   "cases": 11,
+   "qty": 11
+  },
+  {
+   "name": "능소화",
+   "cases": 10,
+   "qty": 10
+  },
+  {
+   "name": "배롱나무",
+   "cases": 10,
+   "qty": 10
+  },
+  {
+   "name": "라벤더",
+   "cases": 9,
+   "qty": 9
+  },
+  {
+   "name": "왕벚나무",
+   "cases": 8,
+   "qty": 8
+  },
+  {
+   "name": "맥문동",
+   "cases": 8,
+   "qty": 207
+  },
+  {
+   "name": "바이텍스",
+   "cases": 6,
+   "qty": 27
+  },
+  {
+   "name": "진달래",
+   "cases": 6,
+   "qty": 12
+  },
+  {
+   "name": "산수유",
+   "cases": 5,
+   "qty": 5
+  },
+  {
+   "name": "남천",
+   "cases": 4,
+   "qty": 60
+  },
+  {
+   "name": "설유화",
+   "cases": 4,
+   "qty": 44
+  },
+  {
+   "name": "로즈마리",
+   "cases": 4,
+   "qty": 27
+  },
+  {
+   "name": "청단풍",
+   "cases": 4,
+   "qty": 9
+  },
+  {
+   "name": "스크령하멜른",
+   "cases": 3,
+   "qty": 810
+  },
+  {
+   "name": "파니쿰 헤비메탈",
+   "cases": 3,
+   "qty": 450
+  },
+  {
+   "name": "회양목",
+   "cases": 2,
+   "qty": 550
+  },
+  {
+   "name": "사철",
+   "cases": 2,
+   "qty": 100
+  },
+  {
+   "name": "그린라이트",
+   "cases": 2,
+   "qty": 26
+  },
+  {
+   "name": "숙근코스모스",
+   "cases": 2,
+   "qty": 26
+  },
+  {
+   "name": "눈향",
+   "cases": 2,
+   "qty": 6
+  },
+  {
+   "name": "불두화",
+   "cases": 2,
+   "qty": 3
+  },
+  {
+   "name": "털수염풀",
+   "cases": 2,
+   "qty": 3
+  },
+  {
+   "name": "붓들레야",
+   "cases": 2,
+   "qty": 2
+  },
+  {
+   "name": "머로위사초",
+   "cases": 1,
+   "qty": 500
+  },
+  {
+   "name": "영춘화",
+   "cases": 1,
+   "qty": 200
+  },
+  {
+   "name": "감둥사초",
+   "cases": 1,
+   "qty": 100
+  },
+  {
+   "name": "여우꼬리맨드라미",
+   "cases": 1,
+   "qty": 100
+  },
+  {
+   "name": "개나리",
+   "cases": 1,
+   "qty": 80
+  },
+  {
+   "name": "수호초",
+   "cases": 1,
+   "qty": 60
+  },
+  {
+   "name": "라임라이트",
+   "cases": 1,
+   "qty": 20
+  },
+  {
+   "name": "솔잎금계국",
+   "cases": 1,
+   "qty": 20
+  },
+  {
+   "name": "은배초",
+   "cases": 1,
+   "qty": 20
+  },
+  {
+   "name": "주목",
+   "cases": 1,
+   "qty": 20
+  },
+  {
+   "name": "팜파스",
+   "cases": 1,
+   "qty": 20
+  },
+  {
+   "name": "흰부처꽃",
+   "cases": 1,
+   "qty": 20
+  },
+  {
+   "name": "모닝라이트",
+   "cases": 1,
+   "qty": 18
+  },
+  {
+   "name": "가이즈까",
+   "cases": 1,
+   "qty": 15
+  },
+  {
+   "name": "금꿩의다리",
+   "cases": 1,
+   "qty": 15
+  },
+  {
+   "name": "블루마우스이어",
+   "cases": 1,
+   "qty": 15
+  },
+  {
+   "name": "위성류",
+   "cases": 1,
+   "qty": 11
+  },
+  {
+   "name": "프랭크보이",
+   "cases": 1,
+   "qty": 10
+  },
+  {
+   "name": "아스틸베",
+   "cases": 1,
+   "qty": 9
+  },
+  {
+   "name": "장미조팝",
+   "cases": 1,
+   "qty": 8
+  },
+  {
+   "name": "참대나무",
+   "cases": 1,
+   "qty": 8
+  },
+  {
+   "name": "백록담",
+   "cases": 1,
+   "qty": 7
+  },
+  {
+   "name": "은사초",
+   "cases": 1,
+   "qty": 7
+  },
+  {
+   "name": "클리핑 로즈마리",
+   "cases": 1,
+   "qty": 7
+  },
+  {
+   "name": "러시안세이지",
+   "cases": 1,
+   "qty": 6
+  },
+  {
+   "name": "자그레브",
+   "cases": 1,
+   "qty": 6
+  },
+  {
+   "name": "휴케라",
+   "cases": 1,
+   "qty": 6
+  },
+  {
+   "name": "만생조팝",
+   "cases": 1,
+   "qty": 5
+  },
+  {
+   "name": "소나무",
+   "cases": 1,
+   "qty": 4
+  },
+  {
+   "name": "관중",
+   "cases": 1,
+   "qty": 3
+  },
+  {
+   "name": "난",
+   "cases": 1,
+   "qty": 3
+  },
+  {
+   "name": "마가목",
+   "cases": 1,
+   "qty": 3
+  },
+  {
+   "name": "무늬창포",
+   "cases": 1,
+   "qty": 3
+  },
+  {
+   "name": "미칸",
+   "cases": 1,
+   "qty": 3
+  },
+  {
+   "name": "반송",
+   "cases": 1,
+   "qty": 3
+  },
+  {
+   "name": "버킨",
+   "cases": 1,
+   "qty": 3
+  },
+  {
+   "name": "알리고무나무",
+   "cases": 1,
+   "qty": 3
+  },
+  {
+   "name": "애기부들",
+   "cases": 1,
+   "qty": 3
+  },
+  {
+   "name": "에린지움",
+   "cases": 1,
+   "qty": 3
+  },
+  {
+   "name": "백당수국",
+   "cases": 1,
+   "qty": 2
+  },
+  {
+   "name": "핑크아나벨",
+   "cases": 1,
+   "qty": 2
+  },
+  {
+   "name": "구아바",
+   "cases": 1,
+   "qty": 1
+  },
+  {
+   "name": "마초고사리",
+   "cases": 1,
+   "qty": 1
+  },
+  {
+   "name": "만리향",
+   "cases": 1,
+   "qty": 1
+  },
+  {
+   "name": "무늬쥐똥",
+   "cases": 1,
+   "qty": 1
+  },
+  {
+   "name": "보리수",
+   "cases": 1,
+   "qty": 1
+  },
+  {
+   "name": "블루엔젤",
+   "cases": 1,
+   "qty": 1
+  },
+  {
+   "name": "셀렉스",
+   "cases": 1,
+   "qty": 1
+  },
+  {
+   "name": "아비스",
+   "cases": 1,
+   "qty": 1
+  },
+  {
+   "name": "여우꼬리",
+   "cases": 1,
+   "qty": 1
+  },
+  {
+   "name": "자엽안개",
+   "cases": 1,
+   "qty": 1
+  },
+  {
+   "name": "피쉬고사리",
+   "cases": 1,
+   "qty": 1
+  }
+ ]
+}
