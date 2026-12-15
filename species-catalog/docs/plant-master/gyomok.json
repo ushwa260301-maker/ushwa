@@ -1,0 +1,227 @@
+{
+  "schema": 1,
+  "key": "gyomok",
+  "group": "교목 (Phase 2)",
+  "title": "Plant Master — 교목 리스트 (Phase 2)",
+  "basis": {
+    "trade": "거래 품명 목록 — 승빈님 제공(2026-09-30 08:53). 품명·category 로 묶인 조회 결과라 같은 품명이 나뉜 경우 건수가 작게 잡혔을 수 있다.",
+    "policy": "교목은 Phase 2 대상이다 — 거래량이 많아도 버리지 않고 후보로 정리하되 지금은 조회하지 않는다 (2026-09 합의)."
+  },
+  "entries": [
+    {
+      "name": "이팝나무",
+      "knaQuery": "이팝나무",
+      "status": "PHASE2",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "이팝나무",
+          "cases": 13,
+          "qty": 13
+        }
+      ]
+    },
+    {
+      "name": "목련",
+      "knaQuery": "목련",
+      "status": "PHASE2",
+      "nameType": "기본종 후보 (거래 통칭 주의)",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "목련",
+          "cases": 12,
+          "qty": 12
+        }
+      ],
+      "note": "거래의 '목련' 은 백목련 등을 통칭할 수 있다 — 잇는 것은 사람이 정한다."
+    },
+    {
+      "name": "배롱나무",
+      "knaQuery": "배롱나무",
+      "status": "PHASE2",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "배롱나무",
+          "cases": 10,
+          "qty": 10
+        }
+      ]
+    },
+    {
+      "name": "왕벚나무",
+      "knaQuery": "왕벚나무",
+      "status": "PHASE2",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "왕벚나무",
+          "cases": 8,
+          "qty": 8
+        }
+      ]
+    },
+    {
+      "name": "산수유",
+      "knaQuery": "산수유",
+      "status": "PHASE2",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "산수유",
+          "cases": 5,
+          "qty": 5
+        }
+      ]
+    },
+    {
+      "name": "청단풍",
+      "knaQuery": null,
+      "status": "PHASE2",
+      "nameType": "유통명 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "청단풍",
+          "cases": 4,
+          "qty": 9
+        }
+      ],
+      "note": "단풍나무류 유통명 — 조회할 국명은 사람이 정한다."
+    },
+    {
+      "name": "주목",
+      "knaQuery": "주목",
+      "status": "PHASE2",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "주목",
+          "cases": 1,
+          "qty": 20
+        }
+      ],
+      "note": "조경에서는 관목형으로도 많이 심는다 — 그룹은 예상."
+    },
+    {
+      "name": "가이즈까",
+      "knaQuery": null,
+      "status": "PHASE2",
+      "nameType": "유통명 의심 (일본어)",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "가이즈까",
+          "cases": 1,
+          "qty": 15
+        }
+      ],
+      "note": "향나무류 유통명 — 조회할 국명은 사람이 정한다."
+    },
+    {
+      "name": "위성류",
+      "knaQuery": "위성류",
+      "status": "PHASE2",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "위성류",
+          "cases": 1,
+          "qty": 11
+        }
+      ],
+      "note": "관목~소교목 — 그룹은 예상."
+    },
+    {
+      "name": "참대나무",
+      "knaQuery": null,
+      "status": "PHASE2",
+      "nameType": "유통명 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "참대나무",
+          "cases": 1,
+          "qty": 8
+        }
+      ],
+      "note": "대나무류 유통명."
+    },
+    {
+      "name": "소나무",
+      "knaQuery": "소나무",
+      "status": "PHASE2",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "소나무",
+          "cases": 1,
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "name": "마가목",
+      "knaQuery": "마가목",
+      "status": "PHASE2",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "마가목",
+          "cases": 1,
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "name": "반송",
+      "knaQuery": null,
+      "status": "PHASE2",
+      "nameType": "수형명 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "반송",
+          "cases": 1,
+          "qty": 3
+        }
+      ],
+      "note": "수형 이름으로 보인다 — 소나무에 잇지 않는다."
+    }
+  ]
+}
