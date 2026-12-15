@@ -16,6 +16,7 @@ import {
   buildChips,
   populateSupplierOptions
 } from "./components.js";
+import { hydrateCardPhotos } from "./cardPhotos.js";
 
 /** Cached top-level DOM references. Filled once by cacheElements(). */
 export const els = {};
@@ -64,6 +65,8 @@ export function render(handlers) {
   const frag = document.createDocumentFragment();
   list.forEach(sp => frag.appendChild(createCard(sp, els.cardTemplate, handlers)));
   els.cardGrid.appendChild(frag);
+  // 저장된 사진이 없는 카드에 국립수목원 사진을 붙인다 (조회 전용, 비동기).
+  hydrateCardPhotos(els.cardGrid);
 }
 
 /**

@@ -59,6 +59,11 @@ export function createCard(sp, cardTpl, handlers) {
   // 하나도 없으면 영역 자체를 감춘다(기존 수종의 카드 모양이 바뀌지 않는다).
   fillGuideBlock(node.querySelector(".card-guide"), sp.metadata);
 
+  // 저장된 사진이 없고 학명이 있으면, 그린 뒤 국립수목원 사진을 조회해 붙인다
+  // (cardPhotos.hydrateCardPhotos). 여기서는 표시만 해 두고 네트워크는 쓰지 않는다.
+  const hasStoredPhoto = (normalizeMetadata(sp.metadata).photos || []).some(p => p?.url);
+  if (sp.scientificName && !hasStoredPhoto) node.dataset.photoLookup = sp.scientificName;
+
   // Purchase heatmap — 12 cells, color-only intensity by count.
   const counts = normalizeCounts(sp.purchaseCounts);
   const total = counts.reduce((a, b) => a + b, 0);
@@ -207,6 +212,37 @@ function fillGuidePhotos(strip, meta) {
     strip.appendChild(img);
   }
   strip.hidden = false;
+}
+
+/**
+ * 조회해 온 기준정보 사진 한 장을 카드에 붙인다 (cardPhotos 가 호출).
+ * 도감 정보 영역이 감춰져 있었으면 사진 칸만 보이게 연다. 깨지면 되돌린다.
+ *
+ * @param {HTMLElement} card  .card
+ * @param {string} url        plant_images.image_url (원본 그대로)
+ * @param {{alt?:string, source?:string}} [opts]
+ */
+export function showCardPhoto(card, url, opts = {}) {
+  const box = card?.querySelector(".card-guide");
+  const strip = box?.querySelector(".guide-photos");
+  if (!box || !strip || strip.querySelector("img")) return;
+  const wasHidden = box.hidden;
+
+  const img = document.createElement("img");
+  img.src = displayImageUrl(url);
+  img.alt = opts.alt || "";
+  img.title = opts.source ? `출처: ${opts.source}` : "";
+  img.loading = "lazy";
+  img.className = "guide-photo";
+  img.dataset.photoSource = "plant_images";
+  img.addEventListener("error", () => {
+    img.remove();
+    strip.hidden = true;
+    if (wasHidden) box.hidden = true;
+  });
+  strip.appendChild(img);
+  strip.hidden = false;
+  box.hidden = false;
 }
 
 function fillFreqStrip(container, counts) {

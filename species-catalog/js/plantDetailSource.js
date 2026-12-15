@@ -155,6 +155,21 @@ export async function fetchDetail(client, scientificName) {
 }
 
 /**
+ * 학명 하나의 대표 사진만 읽는다 (메인 카드용).
+ *
+ * 카드는 기준정보(plant_taxa)를 쓰지 않으므로 사진 조회만 보낸다.
+ * 규칙은 `fetchDetail` 과 같다 — canonical 완전 일치, 결정적 첫 장.
+ *
+ * @returns {Promise<object|null>} plant_images 행 하나 또는 null
+ */
+export async function fetchPrimaryImage(client, scientificName) {
+  const name = String(scientificName ?? "").trim();
+  if (!client || !name) return null;
+  const rows = await selectByGenus(client, IMAGE_TABLE, IMAGE_COLUMNS, name);
+  return pickPrimaryImage(rows.filter(r => sameTaxon(r.scientific_name, name)));
+}
+
+/**
  * 도감 원본 + Cloud 조회 결과를 **한 레코드**로 합친다.
  *
  * 화면은 출처가 몇 개인지 알 필요가 없다. 우선순위는 하나다 —
