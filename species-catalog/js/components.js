@@ -59,10 +59,35 @@ export function createCard(sp, cardTpl, handlers) {
   // 하나도 없으면 영역 자체를 감춘다(기존 수종의 카드 모양이 바뀌지 않는다).
   fillGuideBlock(node.querySelector(".card-guide"), sp.metadata);
 
-  // 저장된 사진이 없고 학명이 있으면, 그린 뒤 국립수목원 사진을 조회해 붙인다
-  // (cardPhotos.hydrateCardPhotos). 여기서는 표시만 해 두고 네트워크는 쓰지 않는다.
+  // 저장된 사진이 없으면, 그린 뒤 국립수목원 사진을 조회해 붙인다
+  // (cardPhotos.hydrateCardPhotos — 도감 상세와 같은 규칙: 학명 → 국명).
+  // 여기서는 표시만 해 두고 네트워크는 쓰지 않는다.
   const hasStoredPhoto = (normalizeMetadata(sp.metadata).photos || []).some(p => p?.url);
-  if (sp.scientificName && !hasStoredPhoto) node.dataset.photoLookup = sp.scientificName;
+  if (!hasStoredPhoto && sp.name) {
+    node.dataset.photoName = sp.name;
+    if (sp.scientificName) node.dataset.photoLookup = sp.scientificName;
+  }
+
+  // 도감(책)에만 있는 식물 — 조회 전용 카드. 수정·삭제가 없고, 누르면 도감 상세.
+  if (sp.readOnly) {
+    node.classList.add("card-guide-only");
+    node.dataset.guideId = sp.guideId || "";
+    node.querySelector(".card-actions")?.remove();
+    node.querySelector(".card-cat").textContent = "도감";
+    node.querySelector(".card-cat").title = sp.page ? `도감(책) p.${sp.page} · 조회 전용` : "도감(책) · 조회 전용";
+    node.querySelector(".card-id").textContent = sp.page ? `도감 P.${sp.page}` : "도감";
+    if (handlers.onOpenGuide) {
+      node.classList.add("clickable");
+      node.setAttribute("role", "button");
+      node.setAttribute("tabindex", "0");
+      node.setAttribute("aria-label", `${sp.name} 도감 상세 열기`);
+      const openGuide = () => handlers.onOpenGuide(sp);
+      node.addEventListener("click", openGuide);
+      node.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openGuide(); }
+      });
+    }
+  }
 
   // Purchase heatmap — 12 cells, color-only intensity by count.
   const counts = normalizeCounts(sp.purchaseCounts);
@@ -86,6 +111,9 @@ export function createCard(sp, cardTpl, handlers) {
   const notes = node.querySelector(".card-notes");
   if (sp.notes) notes.textContent = "“" + sp.notes + "”";
   else notes.remove();
+
+  // 도감 카드는 위에서 이미 연결했다 — 수정·삭제·구매 이력이 없다.
+  if (sp.readOnly) return node;
 
   // Hover-revealed action buttons — stop propagation so the card body
   // click (which opens the history modal) doesn't fire on top of them.

@@ -1,7 +1,15 @@
-// 메인 카드 사진 조회 규칙 — fetchPrimaryImage + createPhotoLookup.
-// 실행: node species-catalog/tests/card-photos.mjs  (네트워크·DOM 불필요)
-import { fetchPrimaryImage } from "../js/plantDetailSource.js";
-import { createPhotoLookup } from "../js/cardPhotos.js";
+// 메인 카드 ↔ 도감 검색 1:1 — 사진 규칙(resolvePlantImage), 조회 캐시,
+// 도감 전용 카드(guideCards), 도감 검색의 메인 수종(searchSpecies).
+// 실행: node species-catalog/tests/card-photos.mjs  (네트워크 불필요)
+
+globalThis.document = { addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } };
+globalThis.location = { search: "" };
+
+const { fetchPrimaryImage, resolvePlantImage } = await import("../js/plantDetailSource.js");
+const { createPhotoLookup, photoKey } = await import("../js/cardPhotos.js");
+const { guideOnlyCards, bloomRange, toGuideCard } = await import("../js/guideCards.js");
+const { searchSpecies } = await import("../js/plantGuideModal.js");
+const { matches } = await import("../js/filter.js");
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail = "") => {
@@ -9,14 +17,21 @@ const check = (name, ok, detail = "") => {
   else    { fail++; console.log(`  ✗ ${name} ${detail}`); }
 };
 
-const ROWS = [
+const IMAGES = [
   { scientific_name: "Lavandula angustifolia Mill.", korean_name: "라벤더", image_type: "사진",
     image_url: "http://www.nature.go.kr/fileUpload/x/Lavandula_angustifolia_1L.JPG", source: "KNA_IMAGE_CSV" },
   { scientific_name: "Lavandula stoechas L.", korean_name: "프렌치라벤더", image_type: "사진",
     image_url: "http://www.nature.go.kr/fileUpload/x/Lavandula_stoechas_1C.JPG", source: "KNA_IMAGE_CSV" },
   { scientific_name: "Gaura lindheimeri 'Siskiyou Pink'", korean_name: "", image_type: "사진",
     image_url: "http://www.nature.go.kr/fileUpload/x/Gaura_SP.JPG", source: "KNA_IMAGE_CSV" },
+  { scientific_name: "Gaura lindheimeri Engelm. & A.Gray", korean_name: "가우라", image_type: "사진",
+    image_url: "http://www.nature.go.kr/fileUpload/x/Gaura_lindheimeri_1C.JPG", source: "KNA_IMAGE_CSV" },
+  { scientific_name: "Nandina domestica Thunb.", korean_name: "남천", image_type: "사진",
+    image_url: "http://www.nature.go.kr/fileUpload/x/Nandina_domestica_1C.JPG", source: "KNA_IMAGE_CSV" },
+  { scientific_name: "Liriope muscari (Decne.) L.H.Bailey", korean_name: "맥문동", image_type: "사진",
+    image_url: "http://www.nature.go.kr/fileUpload/x/Liriope_muscari_1C.JPG", source: "KNA_IMAGE_CSV" },
 ];
+const TABLES = { plant_images: IMAGES, plant_taxa: [] };
 
 function fakeClient() {
   const calls = [];
@@ -25,47 +40,100 @@ function fakeClient() {
     from(table) {
       const f = [];
       const b = {
-        select() { return b; },
-        like(col, pat) { calls.push(`${table}:${pat}`); f.push(r => r[col].startsWith(pat.replace(/%$/, ""))); return b; },
-        then(res, rej) { return Promise.resolve({ data: ROWS.filter(r => f.every(fn => fn(r))), error: null }).then(res, rej); }
+        select() { return b; }, limit() { return b; },
+        like(col, pat) { calls.push(`${table}:like:${pat}`); f.push(r => String(r[col]).startsWith(pat.replace(/%$/, ""))); return b; },
+        eq(col, v) { calls.push(`${table}:eq:${v}`); f.push(r => r[col] === v); return b; },
+        then(res, rej) { return Promise.resolve({ data: (TABLES[table] || []).filter(r => f.every(fn => fn(r))), error: null }).then(res, rej); }
       };
       return b;
     }
   };
 }
+const file = r => String(r?.image?.image_url || r?.image_url || "").split("/").pop();
 
-// 1. 완전 일치만 — 저자명 차이는 무시, 다른 종·품종은 붙지 않는다
+// 1. fetchPrimaryImage — 학명 완전 일치, 품종 제외
 {
   const c = fakeClient();
-  const hit = await fetchPrimaryImage(c, "Lavandula angustifolia");
-  check("라벤더 → 원종 사진", hit?.image_url?.endsWith("Lavandula_angustifolia_1L.JPG"), hit?.image_url);
-  check("plant_images 만 조회", c.calls.length === 1 && c.calls[0] === "plant_images:Lavandula%", c.calls.join(","));
-  check("원종 없는 가우라 → 품종 사진 안 붙음", (await fetchPrimaryImage(c, "Gaura lindheimeri")) === null);
-  check("학명 없음 → null", (await fetchPrimaryImage(c, "")) === null);
+  check("라벤더 학명 → 원종 사진", file(await fetchPrimaryImage(c, "Lavandula angustifolia")) === "Lavandula_angustifolia_1L.JPG");
   check("client 없음 → null", (await fetchPrimaryImage(null, "Lavandula angustifolia")) === null);
 }
 
-// 2. 같은 학명은 한 번만 묻는다 (표기 차이 포함)
+// 2. resolvePlantImage — 카드·상세 공통 규칙
+{
+  const c = fakeClient();
+  let r = await resolvePlantImage(c, { name: "라벤더", scientificName: "Lavandula angustifolia" });
+  check("① 학명 우선", file(r) === "Lavandula_angustifolia_1L.JPG" && r.scientificName === "Lavandula angustifolia");
+  r = await resolvePlantImage(c, { name: "가우라(분홍)", scientificName: "Gaura lindheimeri" });
+  check("가우라 → 원종 사진 (품종 'Siskiyou Pink' 아님)", file(r) === "Gaura_lindheimeri_1C.JPG", file(r));
+  r = await resolvePlantImage(c, { name: "남천", scientificName: "" });
+  check("② 학명 없으면 국명 완전 일치", file(r) === "Nandina_domestica_1C.JPG" && r.scientificName.startsWith("Nandina"));
+  r = await resolvePlantImage(c, { name: "맥문동", scientificName: "Liriope platyphylla" });
+  check("② 학명에 사진 없으면 국명으로", file(r) === "Liriope_muscari_1C.JPG", file(r));
+  r = await resolvePlantImage(c, { name: "남천나무", scientificName: "" });
+  check("국명 부분일치는 안 붙인다", r.image === null);
+  r = await resolvePlantImage(null, { name: "남천" });
+  check("client 없음 → 사진 없음", r.image === null);
+}
+
+// 3. createPhotoLookup — 캐시·미로그인
 {
   const c = fakeClient();
   const lookup = createPhotoLookup(async () => c);
-  const [a, b] = await Promise.all([lookup("Lavandula angustifolia"), lookup("Lavandula angustifolia Mill.")]);
-  await lookup("Lavandula angustifolia");
-  check("캐시: 조회 1회", c.calls.length === 1, String(c.calls.length));
-  check("캐시: 같은 결과", a === b && a?.korean_name === "라벤더");
-  await lookup("Gaura lindheimeri"); await lookup("Gaura lindheimeri");
-  check("'사진 없음'도 캐시", c.calls.length === 2, String(c.calls.length));
+  const [a, b] = await Promise.all([lookup("라벤더", "Lavandula angustifolia"), lookup("라벤더", "Lavandula angustifolia Mill.")]);
+  const n = c.calls.length;
+  await lookup("라벤더", "Lavandula angustifolia");
+  check("캐시: 같은 키는 한 번만", c.calls.length === n && a === b && file(a) === "Lavandula_angustifolia_1L.JPG");
+  check("키: 학명 표기 차이 무시", photoKey("라벤더", "Lavandula angustifolia") === photoKey("라벤더", "Lavandula angustifolia Mill."));
+  let signedIn = false;
+  const c2 = fakeClient();
+  const lookup2 = createPhotoLookup(async () => (signedIn ? c2 : null));
+  check("미로그인 → null", (await lookup2("남천", "")) === null);
+  signedIn = true;
+  check("로그인 후 다시 조회", file(await lookup2("남천", "")) === "Nandina_domestica_1C.JPG");
+  // 동시 조회 제한
+  let active = 0, peak = 0;
+  const slow = { from(t) { const b = fakeClient().from(t); const then = b.then; b.then = (res, rej) => { active++; peak = Math.max(peak, active); return new Promise(r => setTimeout(r, 5)).then(() => { active--; return then(res, rej); }); }; return b; } };
+  const lookup3 = createPhotoLookup(async () => slow, { maxConcurrent: 2 });
+  await Promise.all(["a", "b", "c", "d", "e"].map(n => lookup3(n, "")));
+  check("동시 조회 상한(2) 지킴", peak <= 2, `peak=${peak}`);
 }
 
-// 3. 로그인 전(client 없음)은 캐시하지 않는다 — 로그인 후 다시 묻는다
+// 4. 도감 전용 카드 — 메인에 없는 항목만, 화면용
 {
-  const c = fakeClient();
-  let signedIn = false;
-  const lookup = createPhotoLookup(async () => (signedIn ? c : null));
-  check("미로그인 → null", (await lookup("Lavandula angustifolia")) === null);
-  signedIn = true;
-  const hit = await lookup("Lavandula angustifolia");
-  check("로그인 후 다시 조회해 사진 받음", hit?.korean_name === "라벤더" && c.calls.length === 1);
+  const guide = [
+    { id: "pg-110-01", name: "가우라(분홍)", scientific_name: "Gaura lindheimeri", flowering_start: 4, flowering_end: 11, page: 110 },
+    { id: "pg-110-02", name: "가우라(흰색)", scientific_name: "Gaura lindheimeri", flowering_start: 4, flowering_end: 11, page: 110 },
+    { id: "pg-110-03", name: "라벤더", scientific_name: "Lavandula angustifolia", page: 110 },
+  ];
+  const species = [{ id: "sp-008", name: "라벤더", latin: "Lavandula angustifolia" }];
+  const cards = guideOnlyCards(guide, species);
+  check("메인에 있는 이름은 카드 안 만듦 (1:1)", cards.length === 2 && cards.every(c => c.name.startsWith("가우라")));
+  check("조회 전용 표시", cards.every(c => c.readOnly && c.source === "guide" && c.id.startsWith("guide:")));
+  check("가격·공급처 지어내지 않음", cards.every(c => !c.prices.length && !c.suppliers.length));
+  check("개화 4~11월", JSON.stringify(cards[0].bloomMonths) === JSON.stringify([4,5,6,7,8,9,10,11]));
+  check("해 넘김 개화 11~2월", JSON.stringify(bloomRange(11, 2)) === JSON.stringify([11,12,1,2]));
+  check("개화 없음 → []", bloomRange(null, null).length === 0);
+  check("입력 원본 불변", species.length === 1 && guide.length === 3);
+  const f = { search: "가우라", months: new Set(), categories: new Set(), colors: new Set(), supplier: "", minPrice: null, maxPrice: null };
+  check("메인 검색창으로 도감 카드 검색됨", matches(toGuideCard(guide[0]), f));
+}
+
+// 5. 도감 검색에 메인 수종 — 메인 검색창과 같은 규칙
+{
+  const species = [
+    { id: "sp-008", name: "라벤더", latin: "Lavandula angustifolia" },
+    { id: "sp-013", name: "남천", latin: "" },
+    { id: "sp-029", name: "로즈마리", latin: "" },
+  ];
+  check("국명 부분일치", searchSpecies("라벤", species).map(s => s.id).join() === "sp-008");
+  check("학명 대소문자 무시", searchSpecies("lavandula", species).map(s => s.id).join() === "sp-008");
+  check("빈 검색어 → []", searchSpecies("  ", species).length === 0);
+  const f = q => ({ search: q, months: new Set(), categories: new Set(), colors: new Set(), supplier: "", minPrice: null, maxPrice: null });
+  for (const q of ["라", "남천", "angust", "로즈"]) {
+    const main = species.filter(sp => matches({ ...sp, scientificName: sp.latin }, f(q.toLowerCase()))).map(s => s.id).sort().join();
+    const guideSide = searchSpecies(q, species).map(s => s.id).sort().join();
+    check(`메인 검색 = 도감 검색 ("${q}")`, main === guideSide, `${main} vs ${guideSide}`);
+  }
 }
 
 console.log(`\ncard-photos: ${pass} pass, ${fail} fail`);

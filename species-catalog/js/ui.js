@@ -17,6 +17,9 @@ import {
   populateSupplierOptions
 } from "./components.js";
 import { hydrateCardPhotos } from "./cardPhotos.js";
+import { guideOnlyCards } from "./guideCards.js";
+import { load as loadGuide, listLoaded as listGuide, status as guideStatus }
+  from "./plantGuideStore.js";
 
 /** Cached top-level DOM references. Filled once by cacheElements(). */
 export const els = {};
@@ -52,7 +55,16 @@ export function render(handlers) {
     state.data.invoices,
     state.data.invoiceItems
   );
-  const list = applyPipeline(enriched, state.filters, state.sort);
+  // 도감(책)에만 있는 식물을 조회 전용 카드로 함께 보인다 — 화면에서만 합치고
+  // state.data.species 에는 넣지 않는다(저장·동기화 대상 아님). 도감 JSON 이
+  // 아직 안 왔으면 받아 온 뒤 한 번 더 그린다.
+  const guideCards = guideStatus().loaded ? guideOnlyCards(listGuide(), state.data.species) : [];
+  if (!guideStatus().loaded && !guideLoadStarted) {
+    guideLoadStarted = true;
+    loadGuide().then(res => { if (res?.ok) render(handlers); }).catch(() => {});
+  }
+  const withGuide = handlers.onOpenGuide ? handlers : { ...handlers, onOpenGuide: openGuideCard };
+  const list = applyPipeline([...enriched, ...guideCards], state.filters, state.sort);
   els.resultCount.textContent = list.length;
   els.cardGrid.innerHTML = "";
 
@@ -63,10 +75,23 @@ export function render(handlers) {
   els.emptyState.hidden = true;
 
   const frag = document.createDocumentFragment();
-  list.forEach(sp => frag.appendChild(createCard(sp, els.cardTemplate, handlers)));
+  list.forEach(sp => frag.appendChild(createCard(sp, els.cardTemplate, withGuide)));
   els.cardGrid.appendChild(frag);
   // 저장된 사진이 없는 카드에 국립수목원 사진을 붙인다 (조회 전용, 비동기).
   hydrateCardPhotos(els.cardGrid);
+}
+
+/** 도감 JSON 로드는 한 번만 시작한다 (render 가 자주 불려도). */
+let guideLoadStarted = false;
+
+/** 도감 카드 → 도감 모달의 그 항목 상세. 모달 모듈은 index.html 이 이미 올렸다. */
+async function openGuideCard(card) {
+  try {
+    const mod = await import("./plantGuideModal.js");
+    await mod.openGuideEntry?.(card.guideId);
+  } catch (err) {
+    console.warn("[ui] 도감 상세를 열지 못했습니다:", err?.message || err);
+  }
 }
 
 /**

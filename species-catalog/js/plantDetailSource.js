@@ -170,6 +170,37 @@ export async function fetchPrimaryImage(client, scientificName) {
 }
 
 /**
+ * 이름·학명으로 대표 사진을 정한다 — **메인 카드와 도감 상세가 함께 쓰는
+ * 단 하나의 규칙.** 두 화면이 이 함수만 부르므로 같은 식물에는 같은 사진이 뜬다.
+ *
+ *   ① 학명이 있으면 그 학명(canonical 완전 일치)의 사진.
+ *   ② 없거나 그 학명에 사진이 없으면, **국명 완전 일치**로 학명을 찾아
+ *      (plant_taxa → plant_images, `resolveScientificName`) 그 학명의 사진.
+ *
+ * 둘 다 완전 일치다 — 유사도·부분일치로 넓히지 않는다.
+ *
+ * @param {object|null} client
+ * @param {{name?:string, scientificName?:string}} plant
+ * @returns {Promise<{scientificName:string, image:object|null}>}
+ */
+export async function resolvePlantImage(client, plant = {}) {
+  const sci = String(plant.scientificName ?? "").trim();
+  const name = String(plant.name ?? "").trim();
+  if (!client) return { scientificName: sci, image: null };
+
+  if (sci) {
+    const image = await fetchPrimaryImage(client, sci);
+    if (image) return { scientificName: sci, image };
+  }
+  const byName = name ? await resolveScientificName(client, name) : "";
+  if (byName && canonicalKey(byName) !== canonicalKey(sci)) {
+    const image = await fetchPrimaryImage(client, byName);
+    if (image) return { scientificName: byName, image };
+  }
+  return { scientificName: sci || byName, image: null };
+}
+
+/**
  * 도감 원본 + Cloud 조회 결과를 **한 레코드**로 합친다.
  *
  * 화면은 출처가 몇 개인지 알 필요가 없다. 우선순위는 하나다 —
