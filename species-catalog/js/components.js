@@ -9,8 +9,6 @@
  */
 
 import { displayImageUrl } from "./plantImageUrl.js";
-import { sourceLabel } from "./plantDetailSource.js";
-import { PHOTO_BASIS } from "./cardPhotoSource.js";
 import {
   MONTHS,
   colorFor,
@@ -39,10 +37,7 @@ import {
  * Build one species card node from the <template id="cardTemplate">.
  * @param {object} sp
  * @param {HTMLTemplateElement} cardTpl
- * @param {{onEdit:(id:string)=>void, onDelete:(id:string)=>void, onOpen?:(id:string)=>void,
- *          photoFor?:(sp:object)=>object|null}} handlers
- *   `photoFor` — 카드 썸네일 사진을 돌려준다 (`cardPhotoSource` 의 기억값,
- *   동기). 없으면 썸네일을 그리지 않는다.
+ * @param {{onEdit:(id:string)=>void, onDelete:(id:string)=>void, onOpen?:(id:string)=>void}} handlers
  * @returns {HTMLElement}
  */
 export function createCard(sp, cardTpl, handlers) {
@@ -57,18 +52,42 @@ export function createCard(sp, cardTpl, handlers) {
 
   node.querySelector(".card-cat").textContent = sp.category || "—";
 
-  // 썸네일 — metadata.photos 가 있으면 아래 도감 영역이 이미 그 사진을 그린다.
-  // 같은 사진을 두 번 달지 않도록, 그때는 Cloud 사진을 쓰지 않는다.
-  const hasOwnPhotos = (normalizeMetadata(sp.metadata).photos || []).some(p => p?.url);
-  fillCardPhoto(node.querySelector(".card-photo"), sp,
-                hasOwnPhotos ? null : handlers.photoFor?.(sp) || null);
-
-  // 개화 —텍스트 요약("3~6월") 대신 1~12월 블록. 개화월은 초록, 나머지는 회색.
+  // 개화 — 텍스트 요약("3~6월") 대신 1~12월 블록. 개화월은 초록, 나머지는 회색.
   renderBloomMonths(node.querySelector(".phenology-strip"), sp.bloomMonths);
 
   // 식물 도감 정보 — Species 레코드 안(sp.metadata)에서 읽는다. 입력된 값이
   // 하나도 없으면 영역 자체를 감춘다(기존 수종의 카드 모양이 바뀌지 않는다).
   fillGuideBlock(node.querySelector(".card-guide"), sp.metadata);
+
+  // 저장된 사진이 없으면, 그린 뒤 국립수목원 사진을 조회해 붙인다
+  // (cardPhotos.hydrateCardPhotos — 도감 상세와 같은 규칙: 학명 → 국명).
+  // 여기서는 표시만 해 두고 네트워크는 쓰지 않는다.
+  const hasStoredPhoto = (normalizeMetadata(sp.metadata).photos || []).some(p => p?.url);
+  if (!hasStoredPhoto && sp.name) {
+    node.dataset.photoName = sp.name;
+    if (sp.scientificName) node.dataset.photoLookup = sp.scientificName;
+  }
+
+  // 도감(책)에만 있는 식물 — 조회 전용 카드. 수정·삭제가 없고, 누르면 도감 상세.
+  if (sp.readOnly) {
+    node.classList.add("card-guide-only");
+    node.dataset.guideId = sp.guideId || "";
+    node.querySelector(".card-actions")?.remove();
+    node.querySelector(".card-cat").textContent = "도감";
+    node.querySelector(".card-cat").title = sp.page ? `도감(책) p.${sp.page} · 조회 전용` : "도감(책) · 조회 전용";
+    node.querySelector(".card-id").textContent = sp.page ? `도감 P.${sp.page}` : "도감";
+    if (handlers.onOpenGuide) {
+      node.classList.add("clickable");
+      node.setAttribute("role", "button");
+      node.setAttribute("tabindex", "0");
+      node.setAttribute("aria-label", `${sp.name} 도감 상세 열기`);
+      const openGuide = () => handlers.onOpenGuide(sp);
+      node.addEventListener("click", openGuide);
+      node.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openGuide(); }
+      });
+    }
+  }
 
   // Purchase heatmap — 12 cells, color-only intensity by count.
   const counts = normalizeCounts(sp.purchaseCounts);
@@ -93,6 +112,9 @@ export function createCard(sp, cardTpl, handlers) {
   if (sp.notes) notes.textContent = "“" + sp.notes + "”";
   else notes.remove();
 
+  // 도감 카드는 위에서 이미 연결했다 — 수정·삭제·구매 이력이 없다.
+  if (sp.readOnly) return node;
+
   // Hover-revealed action buttons — stop propagation so the card body
   // click (which opens the history modal) doesn't fire on top of them.
   const editBtn = node.querySelector(".edit-btn");
@@ -116,45 +138,6 @@ export function createCard(sp, cardTpl, handlers) {
   }
 
   return node;
-}
-
-/** 사진을 붙인 근거 → 카드에 적는 말. 국명 일치는 학명 확정이 아님을 밝힌다. */
-const PHOTO_BASIS_LABELS = {
-  [PHOTO_BASIS.SCIENTIFIC]: "학명 일치",
-  [PHOTO_BASIS.KOREAN]:     "국명 일치 · 확인 전"
-};
-
-/**
- * 카드 썸네일 (`.card-photo`). 사진이 없으면 영역을 감춘다 — 빈 회색 틀을
- * 77장에 달면 카드가 사진 없는 칸으로 가득 찬다.
- *
- * 출처와 근거를 항상 함께 적는다. 사진 행의 학명은 툴팁으로 남겨, 국명으로
- * 붙은 사진을 사람이 학명과 대조할 수 있게 한다.
- *
- * @param {HTMLElement|null} fig
- * @param {object} sp
- * @param {{url:string, scientificName:string, source:string, basis:string}|null} photo
- */
-export function fillCardPhoto(fig, sp, photo) {
-  if (!fig) return;
-  if (!photo?.url) { fig.hidden = true; return; }
-
-  const img = fig.querySelector(".card-photo-img");
-  img.src = displayImageUrl(photo.url);
-  img.alt = [sp.name, photo.scientificName].filter(Boolean).join(" — ");
-  img.title = photo.scientificName || "";
-  // 외부 이미지가 깨져도 카드가 무너지지 않게 한다.
-  img.addEventListener("error", () => { fig.hidden = true; });
-
-  fig.querySelector(".card-photo-src").textContent = sourceLabel(photo.source);
-  const basis = fig.querySelector(".card-photo-basis");
-  basis.textContent = PHOTO_BASIS_LABELS[photo.basis] || "";
-  basis.dataset.basis = photo.basis || "";
-  basis.title = photo.basis === PHOTO_BASIS.KOREAN
-    ? `국명 '${photo.koreanName || sp.name}' 완전 일치 — 학명(${photo.scientificName || "?"})은 사람이 확인하기 전이다`
-    : photo.scientificName || "";
-
-  fig.hidden = false;
 }
 
 /**
@@ -257,6 +240,37 @@ function fillGuidePhotos(strip, meta) {
     strip.appendChild(img);
   }
   strip.hidden = false;
+}
+
+/**
+ * 조회해 온 기준정보 사진 한 장을 카드에 붙인다 (cardPhotos 가 호출).
+ * 도감 정보 영역이 감춰져 있었으면 사진 칸만 보이게 연다. 깨지면 되돌린다.
+ *
+ * @param {HTMLElement} card  .card
+ * @param {string} url        plant_images.image_url (원본 그대로)
+ * @param {{alt?:string, source?:string}} [opts]
+ */
+export function showCardPhoto(card, url, opts = {}) {
+  const box = card?.querySelector(".card-guide");
+  const strip = box?.querySelector(".guide-photos");
+  if (!box || !strip || strip.querySelector("img")) return;
+  const wasHidden = box.hidden;
+
+  const img = document.createElement("img");
+  img.src = displayImageUrl(url);
+  img.alt = opts.alt || "";
+  img.title = opts.source ? `출처: ${opts.source}` : "";
+  img.loading = "lazy";
+  img.className = "guide-photo";
+  img.dataset.photoSource = "plant_images";
+  img.addEventListener("error", () => {
+    img.remove();
+    strip.hidden = true;
+    if (wasHidden) box.hidden = true;
+  });
+  strip.appendChild(img);
+  strip.hidden = false;
+  box.hidden = false;
 }
 
 function fillFreqStrip(container, counts) {

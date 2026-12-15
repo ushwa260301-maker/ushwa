@@ -29,8 +29,7 @@ import { initDebugPanel } from "./debugPanel.js";
 import { initAuthGate } from "./auth.js";
 import { mirrorSaveInvoice, mirrorUpdateInvoice, mirrorDeleteInvoice, mirrorSaveSpecies, mirrorDeleteSpecies, mirrorSaveAttachment, mirrorSaveOcrCorrection, mirrorSaveSupplierAlias, fetchAll } from "./cloudStore.js";
 import { addPending, removePending, listPending, hasPending, setLastSync, replayAction } from "./syncManager.js";
-import { isCloudConfigured, getSupabase } from "./supabaseClient.js";
-import { createCardPhotoCache } from "./cardPhotoSource.js";
+import { isCloudConfigured } from "./supabaseClient.js";
 import { nextId, normalizeMetadata, withMetadata } from "./utils.js";
 import { sanitizeAnalysis, dropContact, scrubStoredData } from "./sanitize.js";
 import { syncAfterSave, SYNC_OUTCOME } from "./plantSync.js";
@@ -1015,25 +1014,14 @@ async function loadCloudFirst(localData) {
   return localData;
 }
 
-/**
- * 카드 썸네일 — Cloud `plant_images` 를 읽기만 한다 (cardPhotoSource.js).
- * 카드는 기다리지 않고 먼저 그린다. 처음 보는 수종의 사진을 찾으면 한 번 더
- * 그린다. Cloud 미설정이면 조회하지 않는다.
- */
-const cardPhotos = createCardPhotoCache({
-  getClient: async () => (isCloudConfigured() ? getSupabase() : null)
-});
-
 const cardHandlers = {
   onEdit: id => openModal(id),
   onDelete: id => deleteSpecies(id),
-  onOpen: id => openHistoryModal(id),
-  photoFor: sp => cardPhotos.get(sp)
+  onOpen: id => openHistoryModal(id)
 };
 
 function rerender() {
   render(cardHandlers);
-  cardPhotos.request(state.data.species, rerender);
 }
 
 // ============================================================

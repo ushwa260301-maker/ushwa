@@ -12,9 +12,12 @@
  *   · 기준정보 목록·검색 (T12-4) — `plant_taxa` 를 모달을 열 때 목록으로,
  *     검색어가 있으면 국명·학명 **정확 일치**로 읽는다(`plantTaxaSource`).
  *     정적 도감(책) 검색은 그대로 두고 결과를 섞지 않는다.
- *   · `species` · `invoice_items` · `ocr_corrections` 는 읽지 않는다.
- *   · app.js / state.js 를 import 하지 않는다 — 운영 데이터와 접점이 0 이라
- *     app.js 를 경유할 필요가 없고, 그래서 기존 부팅 흐름도 건드리지 않는다.
+ *   · Cloud `species` · `invoice_items` · `ocr_corrections` 는 조회하지 않는다.
+ *   · 메인 수종 목록(state.data.species)을 **읽기만** 한다 — 도감 검색에 메인
+ *     수종도 함께 나오게 해 메인과 1:1 로 맞춘다. 쓰지 않는다. app.js 는
+ *     import 하지 않아 기존 부팅 흐름을 건드리지 않는다.
+ *   · 대표 사진은 `resolvePlantImage` 로 정한다 — 메인 카드(cardPhotos)와
+ *     같은 함수라 같은 식물에는 같은 사진이 뜬다.
  *   · 도감 데이터는 plantGuideStore 가 **모달을 처음 열 때** 로드한다(지연 로드).
  *
  * 마크업은 index.html 의 #plantGuideModal 을 사용하며, 기존 모달 클래스
@@ -24,8 +27,9 @@
 
 import { load, search, getById, listLoaded, status } from "./plantGuideStore.js";
 import { canonicalScientificName } from "../services/scientificName.js";
-import { fetchDetail, mergeDetail, resolveScientificName, sourceLabel }
+import { fetchDetail, mergeDetail, resolveScientificName, resolvePlantImage, sourceLabel }
   from "./plantDetailSource.js";
+import { state } from "./state.js";
 import { listTaxa, searchTaxa } from "./plantTaxaSource.js";
 import { displayImageUrl } from "./plantImageUrl.js";
 
@@ -96,7 +100,9 @@ function init() {
 
   els.results.addEventListener("click", e => {
     const row = e.target.closest("[data-guide-id]");
-    if (row) showDetail(row.dataset.guideId);
+    if (row) { showDetail(row.dataset.guideId); return; }
+    const sp = e.target.closest("[data-species-id]");
+    if (sp) showSpecies(sp.dataset.speciesId);
   });
 
   els.taxaResults?.addEventListener("click", e => {
@@ -157,20 +163,64 @@ async function runSearch() {
   }
 
   const rows = await search(q, { limit: 30 });
-  if (!rows.length) {
+  if (q !== els.query.value.trim()) return;     // 그 사이 검색어가 바뀌었다
+  const speciesRows = searchSpecies(q);
+  if (!rows.length && !speciesRows.length) {
     els.results.innerHTML = "";
-    // 이 줄은 정적 도감(책) 결과만 말한다 — 기준정보 결과는 아래 칸이 따로 적는다.
-    els.status.textContent = `"${q}" — 도감(책)에는 없습니다.`;
+    // 이 줄은 도감(책)·메인 수종 결과만 말한다 — 기준정보 결과는 아래 칸이 따로 적는다.
+    els.status.textContent = `"${q}" — 도감(책)·메인 수종에 없습니다.`;
     return;
   }
 
-  els.status.textContent = `${rows.length}건`;
+  els.status.textContent = [
+    rows.length && `도감 ${rows.length}건`,
+    speciesRows.length && `메인 수종 ${speciesRows.length}건`
+  ].filter(Boolean).join(" · ");
   els.results.innerHTML = rows.map(r => `
     <div class="hist-stat" data-guide-id="${escape(r.id)}" role="button" tabindex="0"
          title="${escape(r.scientific_name)}">
       <dt>${escape(r.name)}</dt>
       <dd>${escape(r.scientific_name || "—")} · p.${escape(String(r.page))}</dd>
+    </div>`).join("") + speciesRows.map(sp => `
+    <div class="hist-stat" data-species-id="${escape(sp.id)}" role="button" tabindex="0"
+         title="${escape(sp.latin || "")}">
+      <dt>${escape(sp.name)}</dt>
+      <dd>${escape(sp.latin || "—")} · 메인 수종</dd>
     </div>`).join("");
+}
+
+/**
+ * 메인 수종 검색 — 메인 화면 검색창과 **같은 규칙**(국명·학명 부분일치,
+ * 대소문자 무시)이라, 메인에서 보이는 수종은 도감 검색에서도 보인다.
+ */
+export function searchSpecies(query, species = state?.data?.species) {
+  const q = String(query ?? "").trim().toLowerCase();
+  if (!q) return [];
+  return (species || [])
+    .filter(sp => sp?.name && `${sp.name} ${sp.latin || ""}`.toLowerCase().includes(q))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), "ko"));
+}
+
+/** 메인 수종 → 상세. 도감(책) 값은 없고, 기준정보·사진은 같은 규칙으로 채운다. */
+function showSpecies(id) {
+  const sp = (state?.data?.species || []).find(s => s.id === id);
+  if (!sp) return;
+  renderDetailFor({
+    name: sp.name,
+    scientific_name: sp.latin || "",
+    flowering_months: Array.isArray(sp.bloomMonths) && sp.bloomMonths.length ? sp.bloomMonths : null
+  });
+}
+
+/** 메인의 도감 카드 → 그 항목 상세 (ui.openGuideCard 가 부른다). */
+export async function openGuideEntry(id) {
+  if (!wired || !id) return;
+  await open();
+  const guide = await getById(id);
+  if (!guide) return;
+  els.query.value = guide.name || "";
+  refreshTaxa(guide.name || "");
+  await renderDetailFor(guide);
 }
 
 /** 기준정보 목록에서 지금 보이는 행. 카드의 번호로 되찾는다. */
@@ -324,10 +374,16 @@ async function renderDetailFor(guide) {
   // 늦게 도착한 응답이 지금 보고 있는 종을 덮어쓰면 안 된다.
   const token = ++detailToken;
   try {
-    const cloud = await fetchDetail(client, guide.scientific_name);
+    // 사진은 메인 카드와 같은 함수로 정한다(학명 → 없으면 국명 완전 일치).
+    const target = await resolvePlantImage(client,
+      { name: guide.name, scientificName: guide.scientific_name });
     if (token !== detailToken) return;
+    const sci = String(guide.scientific_name ?? "").trim() || target.scientificName;
+    const cloud = sci ? await fetchDetail(client, sci) : { taxa: null, image: null };
+    if (token !== detailToken) return;
+    cloud.image = target.image;
     if (!cloud.taxa && !cloud.image) return;
-    render(toDetailView(mergeDetail(guide, cloud)));
+    render(toDetailView(mergeDetail({ ...guide, scientific_name: sci }, cloud)));
   } catch (err) {
     console.warn("[guide-ui] 기준정보 조회 실패:", err?.message || err);
   }
