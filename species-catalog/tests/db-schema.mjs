@@ -55,7 +55,8 @@ const MIGRATIONS = [
   "2026-07-31_add_uploaded_by_rls.sql",
   "2026-07-31_supplier_alias.sql",
   "2026-09-21_plant_images.sql",
-  "2026-09-23_plant_taxa.sql"
+  "2026-09-23_plant_taxa.sql",
+  "2026-12-14_plant_reference_read_grants.sql"
 ];
 
 /**
@@ -208,6 +209,17 @@ if (schemaOk) {
   const noRls = q(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
                    where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity order by 1`);
   noRls.length ? bad("RLS 가 꺼진 public 테이블", noRls.join(", ")) : ok("public 테이블 전부 RLS 활성");
+
+  // 수종 상세 화면이 로그인 사용자 권한으로 읽는 테이블. 테이블 SELECT 권한과
+  // SELECT 정책이 **둘 다** 있어야 읽힌다 (2026-12-14 운영에서 둘 다 빠져 있었다).
+  for (const t of ["plant_images", "plant_taxa"]) {
+    const priv = q(`select has_table_privilege('authenticated', 'public.${t}', 'SELECT')`)[0];
+    const pol  = q(`select count(*) from pg_policies where schemaname = 'public' and tablename = '${t}'
+                    and cmd in ('SELECT', 'ALL') and 'authenticated' = any(roles)`)[0];
+    priv === "t" && Number(pol) > 0
+      ? ok(`${t}: authenticated 읽기 가능 (권한 + 정책)`)
+      : bad(`${t}: authenticated 가 읽을 수 없음`, `SELECT 권한=${priv} · SELECT 정책=${pol}개`);
+  }
 
   console.log("\n[유지보수 스크립트] 현재 스키마 위에서 실행되는가 (빈 DB)");
   for (const f of MAINTENANCE) {

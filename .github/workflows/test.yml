@@ -63,6 +63,20 @@ jobs:
       - name: PII sanitizer
         run: node species-catalog/tests/sanitize.mjs
 
+      # 수종 도감 기능(국립수목원 연동 · 사진 · 상세 화면). 네트워크·키 없이
+      # 도는 테스트만. import/verify/probe 도구는 키·인자가 필요해 제외한다.
+      - name: Species catalog features
+        run: |
+          set -e
+          for t in species-metadata metadata-migration plant-service plant-sync \
+                   plant-detail-source plant-taxa-source plant-master-list \
+                   plant-search-kna kna-plant-resource kna-taxon-text \
+                   providers/knaProvider providers/plantImage providers/plantResource; do
+            echo "::group::$t"
+            node "species-catalog/tests/$t.mjs"
+            echo "::endgroup::"
+          done
+
       # 저장소의 Supabase SQL 을 일회용 로컬 PostgreSQL 에 적용해 검증한다.
       # 운영 DB 에 접속하지 않는다. 러너에 PostgreSQL 이 없으면 SKIP(exit 0).
       - name: DB schema (local PostgreSQL)
