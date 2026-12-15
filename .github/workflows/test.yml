@@ -41,7 +41,7 @@ jobs:
       # → setup-node 만 하고 node 로 직접 실행한다. (AUDIT_PROTOCOL.md §6)
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: OCR accuracy (>= 95%)
         run: node species-catalog/tests/ocr-accuracy.mjs
@@ -103,7 +103,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Resolve changed files
         id: diff
