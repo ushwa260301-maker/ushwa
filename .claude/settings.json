@@ -11,6 +11,7 @@
       "WebFetch",
       "WebSearch",
       "mcp__supabase",
+      "mcp__supabase__execute_sql",
       "mcp__claude-artifacts",
       "mcp__Claude_Docs"
     ]

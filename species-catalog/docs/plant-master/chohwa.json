@@ -1,0 +1,536 @@
+{
+  "schema": 1,
+  "group": "초화",
+  "title": "Plant Master — 초화 리스트",
+  "basis": {
+    "trade": "거래 품명 목록 — 승빈님 제공(2026-09-30 08:53). 품명·category 로 묶인 조회 결과라 같은 품명이 나뉜 경우 건수가 작게 잡혔을 수 있다.",
+    "plant_taxa": "Supabase plant_taxa SELECT (2026-09-30). 원문 재계산 결과 포함. 2026-12-14 DB 복구 후 다시 SELECT — 15행·국명 그대로. 같은 날 근거 SQL(plant_images 국명 정확 일치) 결과는 각 항목 note 에 적었다.",
+    "book": "data/plant-guide/page-110-111.json — '조경 식물 도감' 110~111쪽. 학명은 책의 표기이며 KNA 로 확인하지 않았다.",
+    "mvp": "Plant Master MVP 10 (2026-09 확정) 중 초화."
+  },
+  "entries": [
+    {
+      "name": "구절초",
+      "knaQuery": "구절초",
+      "status": "REGISTERED",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade",
+        "mvp",
+        "plant_taxa"
+      ],
+      "trade": [
+        {
+          "name": "구절초",
+          "cases": 11,
+          "qty": 11
+        }
+      ],
+      "taxa": {
+        "scientific_name": "Chrysanthemum naktongensis Nakai",
+        "family": "국화과",
+        "genus": "산국속",
+        "rawText": true,
+        "unreproduced": [
+          "sunlight 양지 — Mac 파서 수정분에서만 나온 값"
+        ]
+      },
+      "note": "원문(형태·생육환경) 보존됨. 광조건 값은 저장소 파서로 재현되지 않는다."
+    },
+    {
+      "name": "금계국",
+      "knaQuery": "금계국",
+      "status": "REGISTERED",
+      "nameType": "기본종 후보",
+      "sources": [
+        "mvp",
+        "plant_taxa"
+      ],
+      "trade": [],
+      "taxa": {
+        "scientific_name": "Coreopsis basalis (Otto & A.Dietr.) S.F.Blake",
+        "family": "국화과",
+        "genus": "기생초속",
+        "rawText": true,
+        "unreproduced": []
+      },
+      "note": "거래 기록 없음(MVP 로 선정). 원문에서 개화 6~8월 재현됨."
+    },
+    {
+      "name": "라벤더",
+      "knaQuery": "라벤더",
+      "status": "RETRY",
+      "nameType": "기본종 후보 (외래 재배종)",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "라벤더",
+          "cases": 9,
+          "qty": 9
+        }
+      ],
+      "note": "plant_images 국명 일치 보고(2026-09-30), 2026-12-14 재확인 1건 — 학명 Lavandula angustifolia Mill. (국명 신호일 뿐 학명 확정 아님). Batch 1 에서 미등록 — 사유 미기록. T12-2B+ 외래 재배종 후보."
+    },
+    {
+      "name": "로즈마리",
+      "knaQuery": "로즈마리",
+      "status": "RETRY",
+      "nameType": "기본종 후보 (외래 재배종)",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "로즈마리",
+          "cases": 4,
+          "qty": 27
+        }
+      ],
+      "note": "plant_images 국명 일치 보고(2026-09-30), 2026-12-14 재확인 1건 — 학명 Rosmarinus officinalis L. (국명 신호일 뿐 학명 확정 아님). Batch 1 미등록 — 사유 미기록. '클리핑 로즈마리'(1/7)는 별개 품명으로 둔다."
+    },
+    {
+      "name": "솔잎금계국",
+      "knaQuery": "솔잎금계국",
+      "status": "RETRY",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "솔잎금계국",
+          "cases": 1,
+          "qty": 20
+        }
+      ],
+      "note": "plant_images 국명 일치 보고(2026-09-30), 2026-12-14 재확인 1건 — 학명 Coreopsis verticillata L. (국명 신호일 뿐 학명 확정 아님). Batch 1 미등록 — 사유 미기록. '자그레브'(1/6)는 품종 의심이라 연결하지 않는다."
+    },
+    {
+      "name": "붓꽃",
+      "knaQuery": "붓꽃",
+      "status": "RETRY",
+      "nameType": "기본종 후보",
+      "sources": [
+        "mvp"
+      ],
+      "trade": [],
+      "note": "MVP 10. mvp9 조회에서 미등록(추정). 같은 국명 여러 후보가 나오는 이름이라 AMBIGUOUS 가능성 — 자동 매핑 금지."
+    },
+    {
+      "name": "여우꼬리맨드라미",
+      "knaQuery": "여우꼬리맨드라미",
+      "status": "QUERY",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "여우꼬리맨드라미",
+          "cases": 1,
+          "qty": 100
+        }
+      ],
+      "note": "'여우꼬리'(1/1)와는 별개 품명이라 연결하지 않는다."
+    },
+    {
+      "name": "금꿩의다리",
+      "knaQuery": "금꿩의다리",
+      "status": "QUERY",
+      "nameType": "기본종 후보",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "금꿩의다리",
+          "cases": 1,
+          "qty": 15
+        }
+      ]
+    },
+    {
+      "name": "애기부들",
+      "knaQuery": "애기부들",
+      "status": "QUERY",
+      "nameType": "기본종 후보 (수생)",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "애기부들",
+          "cases": 1,
+          "qty": 3
+        }
+      ],
+      "note": "수생 식재. 초화로 둘지 수생 그룹을 따로 둘지는 사람이 정한다."
+    },
+    {
+      "name": "가우라",
+      "knaQuery": "가우라",
+      "status": "QUERY",
+      "nameType": "기본종 후보 (외래 재배종)",
+      "sources": [
+        "book"
+      ],
+      "trade": [],
+      "book": {
+        "names": [
+          "가우라(분홍)",
+          "가우라(흰색)"
+        ],
+        "scientific_name": "Gaura lindheimeri",
+        "light": "양지",
+        "flowering": [
+          4,
+          11
+        ],
+        "height": "60~100cm",
+        "landscape_use": "둔치/화단"
+      },
+      "note": "책은 꽃색 두 가지를 따로 싣는다 — 같은 종의 색상 구분이라 한 항목으로 둔다. KNA 국명이 '가우라'인지는 조회로 확인. 2026-12-14 plant_images 국명 정확 일치 1건 — 학명 Gaura lindheimeri Engelm. & A.Gray (책 학명과 같은 종명. 신호일 뿐 확정 아님)."
+    },
+    {
+      "name": "각시원추리",
+      "knaQuery": "각시원추리",
+      "status": "QUERY",
+      "nameType": "기본종 후보",
+      "sources": [
+        "book"
+      ],
+      "trade": [],
+      "book": {
+        "names": [
+          "각시원추리"
+        ],
+        "scientific_name": "Hemerocallis dumortieri",
+        "light": "양지/반음지",
+        "flowering": [
+          6,
+          7
+        ],
+        "height": "50cm",
+        "landscape_use": "둔치/나무밑"
+      }
+    },
+    {
+      "name": "감국",
+      "knaQuery": "감국",
+      "status": "QUERY",
+      "nameType": "기본종 후보",
+      "sources": [
+        "book"
+      ],
+      "trade": [],
+      "book": {
+        "names": [
+          "감국"
+        ],
+        "scientific_name": "Chrysanthemum boreale makinoi",
+        "light": "양지",
+        "flowering": [
+          9,
+          10
+        ],
+        "height": "60~90cm",
+        "landscape_use": "둔치/화단"
+      },
+      "note": "책의 학명 표기는 계급 표시가 빠진 형태다 — KNA 학명으로 대조한다."
+    },
+    {
+      "name": "개미취",
+      "knaQuery": "개미취",
+      "status": "QUERY",
+      "nameType": "기본종 후보",
+      "sources": [
+        "book"
+      ],
+      "trade": [],
+      "book": {
+        "names": [
+          "개미취"
+        ],
+        "scientific_name": "Aster tataricus",
+        "light": "양지/반음지",
+        "flowering": [
+          7,
+          10
+        ],
+        "height": "1~1.5m",
+        "landscape_use": "둔치/화단"
+      }
+    },
+    {
+      "name": "곰취",
+      "knaQuery": "곰취",
+      "status": "QUERY",
+      "nameType": "기본종 후보",
+      "sources": [
+        "book"
+      ],
+      "trade": [],
+      "book": {
+        "names": [
+          "곰취"
+        ],
+        "scientific_name": "Ligularia fischeri",
+        "light": "양지/음지",
+        "flowering": [
+          7,
+          9
+        ],
+        "height": "1~2m",
+        "landscape_use": "화단/뒷뜰"
+      }
+    },
+    {
+      "name": "거미줄바위솔",
+      "knaQuery": "거미줄바위솔",
+      "status": "QUERY",
+      "nameType": "기본종 후보 (다육)",
+      "sources": [
+        "book"
+      ],
+      "trade": [],
+      "book": {
+        "names": [
+          "거미줄바위솔"
+        ],
+        "scientific_name": "Sempervivum arachnoideum",
+        "light": "양지",
+        "flowering": [
+          5,
+          6
+        ],
+        "height": "10cm",
+        "landscape_use": "옥상/돌틈/화단"
+      }
+    },
+    {
+      "name": "거미줄바위솔(연화바위솔)",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "이름 불일치",
+      "sources": [
+        "book"
+      ],
+      "trade": [],
+      "book": {
+        "names": [
+          "거미줄바위솔(연화바위솔)"
+        ],
+        "scientific_name": "Orostachys japonicus",
+        "light": "양지",
+        "flowering": [
+          8,
+          9
+        ],
+        "height": "10cm",
+        "landscape_use": "옥상/돌틈/화단"
+      },
+      "note": "책의 이름과 학명이 서로 다른 식물을 가리킨다(거미줄바위솔 ≠ Orostachys). 어느 국명으로 조회할지 사람이 정한다."
+    },
+    {
+      "name": "숙근코스모스",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "유통명 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "숙근코스모스",
+          "cases": 2,
+          "qty": 26
+        }
+      ]
+    },
+    {
+      "name": "은배초",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "유통명 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "은배초",
+          "cases": 1,
+          "qty": 20
+        }
+      ]
+    },
+    {
+      "name": "흰부처꽃",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "품종·색상명 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "흰부처꽃",
+          "cases": 1,
+          "qty": 20
+        }
+      ],
+      "note": "색상명이 들어 있다 — '부처꽃'에 연결하지 않는다."
+    },
+    {
+      "name": "아스틸베",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "속명 음역",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "아스틸베",
+          "cases": 1,
+          "qty": 9
+        }
+      ]
+    },
+    {
+      "name": "러시안세이지",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "유통명 의심 (외래)",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "러시안세이지",
+          "cases": 1,
+          "qty": 6
+        }
+      ]
+    },
+    {
+      "name": "휴케라",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "속명 음역",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "휴케라",
+          "cases": 1,
+          "qty": 6
+        }
+      ]
+    },
+    {
+      "name": "에린지움",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "속명 음역",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "에린지움",
+          "cases": 1,
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "name": "무늬창포",
+      "knaQuery": "무늬창포",
+      "status": "QUERY",
+      "nameType": "재배품종 (plant_images 학명 기준)",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "무늬창포",
+          "cases": 1,
+          "qty": 3
+        }
+      ],
+      "note": "2026-12-14 HUMAN → QUERY: plant_images 국명 정확 일치 1건 — 학명 Acorus calamus 'Argenteostriatus'. 거래 품명이 KNA 자료의 국명 그대로라 정확 일치 조회 대상으로 옮겼다. [확인 필요] 재배품종 단위를 plant_taxa 에 넣을지는 검토·승인 단계에서 정한다."
+    },
+    {
+      "name": "자그레브",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "품종 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "자그레브",
+          "cases": 1,
+          "qty": 6
+        }
+      ],
+      "note": "금계국류 품종으로 보이지만 연결하지 않는다."
+    },
+    {
+      "name": "클리핑 로즈마리",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "유통명·품종 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "클리핑 로즈마리",
+          "cases": 1,
+          "qty": 7
+        }
+      ],
+      "note": "'로즈마리'에 연결하지 않는다."
+    },
+    {
+      "name": "백록담",
+      "knaQuery": null,
+      "status": "HOLD",
+      "nameType": "품종 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "백록담",
+          "cases": 1,
+          "qty": 7
+        }
+      ],
+      "note": "어느 식물의 품종인지 이름만으로 알 수 없다."
+    },
+    {
+      "name": "블루엔젤",
+      "knaQuery": null,
+      "status": "HOLD",
+      "nameType": "품종 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "블루엔젤",
+          "cases": 1,
+          "qty": 1
+        }
+      ],
+      "note": "어느 식물의 품종인지 이름만으로 알 수 없다."
+    }
+  ],
+  "key": "chohwa"
+}

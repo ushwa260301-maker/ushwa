@@ -31,6 +31,8 @@ import { mirrorSaveInvoice, mirrorUpdateInvoice, mirrorDeleteInvoice, mirrorSave
 import { addPending, removePending, listPending, hasPending, setLastSync, replayAction } from "./syncManager.js";
 import { isCloudConfigured } from "./supabaseClient.js";
 import { nextId, normalizeMetadata, withMetadata } from "./utils.js";
+import { sanitizeAnalysis, dropContact, scrubStoredData } from "./sanitize.js";
+import { syncAfterSave, SYNC_OUTCOME } from "./plantSync.js";
 
 // ============================================================
 // 신규 ID 발급 가드 (S1-P0-1 · P0-2)
@@ -123,6 +125,20 @@ async function saveSpecies(payload, id) {
     // pending 선기록 — 미러 중 브라우저가 종료돼도 유실되지 않게 한다.
     addPending("species", speciesId);
     reportSync(await mirrorSaveSpecies(savedSpecies), "species", speciesId, "수종 저장");
+
+    // 저장이 끝난 뒤 도감 정보를 채운다 (T11-5).
+    // 부가 작업이므로 실패해도 저장을 되돌리지 않는다 — 다음 저장 때 다시
+    // 시도된다(실패하면 sync_status 가 PENDING 으로 남기 때문).
+    const synced = await syncAfterSave(state.data.species.find(s => s.id === speciesId));
+    if (synced.outcome === SYNC_OUTCOME.SYNCED) {
+      persistAndRerender();
+      toast("식물 정보를 불러왔습니다");
+    } else if (synced.outcome === SYNC_OUTCOME.AMBIGUOUS) {
+      // 후보가 여럿이면 고르지 않는다 — 사람이 정해야 한다.
+      toast("식물 DB 에 같은 이름이 여러 건입니다 — 직접 선택해 주세요");
+    } else if (synced.outcome === SYNC_OUTCOME.FAILED) {
+      toast("식물 정보를 불러오지 못했습니다 — 저장은 완료됐습니다");
+    }
   }
 }
 
@@ -241,7 +257,7 @@ function synthesizeInvoicesForSpecies(speciesId, sp, prices, counts, existingInv
             invoiceDate: dateStr,
             supplier: supplier.name,
             supplierAddress: supplier.region || "",
-            supplierPhone: supplier.contact || "",
+            supplierPhone: dropContact(supplier.contact),
             invoiceNumber: `M-${speciesId}-${m}`,
             createdAt: nowIso
           };
@@ -270,7 +286,7 @@ function synthesizeInvoicesForSpecies(speciesId, sp, prices, counts, existingInv
       invoiceDate: today,
       supplier: supplier.name,
       supplierAddress: supplier.region || "",
-      supplierPhone: supplier.contact || "",
+      supplierPhone: dropContact(supplier.contact),
       invoiceNumber: `C-${speciesId}`,
       createdAt: nowIso
     };
@@ -350,7 +366,7 @@ function projectInvoiceSave(header, items) {
       bloomMonths: [],
       colors: [],
       suppliers: header.supplier
-        ? [{ name: header.supplier, region: header.supplierAddress, contact: header.supplierPhone }]
+        ? [{ name: header.supplier, region: header.supplierAddress, contact: dropContact(header.supplierPhone) }]
         : [],
       notes: `${new Date().toISOString().slice(0, 10)} 거래명세서 등록으로 자동 생성`
     };
@@ -364,7 +380,7 @@ function projectInvoiceSave(header, items) {
     invoiceDate:     header.invoiceDate,
     supplier:        header.supplier,
     supplierAddress: header.supplierAddress || "",
-    supplierPhone:   header.supplierPhone   || "",
+    supplierPhone:   dropContact(header.supplierPhone),
     invoiceNumber:   header.invoiceNumber   || "",
     createdAt:       new Date().toISOString()
   };
@@ -471,7 +487,7 @@ async function saveInvoice(header, items, extras = {}) {
       bloomMonths: [],
       colors: [],
       suppliers: header.supplier
-        ? [{ name: header.supplier, region: header.supplierAddress, contact: header.supplierPhone }]
+        ? [{ name: header.supplier, region: header.supplierAddress, contact: dropContact(header.supplierPhone) }]
         : [],
       notes: `${new Date().toISOString().slice(0, 10)} 거래명세서 등록으로 자동 생성`
     };
@@ -491,14 +507,16 @@ async function saveInvoice(header, items, extras = {}) {
     invoiceDate: header.invoiceDate,
     supplier: header.supplier,
     supplierAddress: header.supplierAddress || "",
-    supplierPhone: header.supplierPhone || "",
+    supplierPhone: dropContact(header.supplierPhone),
     invoiceNumber: header.invoiceNumber || "",
     createdAt: new Date().toISOString()
   };
   state.data.invoices.push(invoice);
 
   // 2b. Persist raw AI analysis (for the viewer's compare tab).
-  if (extras && extras.analysis) invoice.analysis = extras.analysis;
+  //     저장 사본은 개인정보를 제거한다 (sanitize.js). 화면에서 쓰는
+  //     extras.analysis 원본은 건드리지 않는다.
+  if (extras && extras.analysis) invoice.analysis = sanitizeAnalysis(extras.analysis);
 
   // 2c. Persist the original file (image / PDF) to IndexedDB and
   //     stash metadata onto the invoice record. Failures are non-fatal —
@@ -620,7 +638,7 @@ async function updateInvoice(invoiceId, header, items) {
   inv.invoiceDate     = header.invoiceDate;
   inv.invoiceNumber   = header.invoiceNumber   || "";
   inv.supplier        = header.supplier;
-  inv.supplierPhone   = header.supplierPhone   || "";
+  inv.supplierPhone   = dropContact(header.supplierPhone);
   inv.supplierAddress = header.supplierAddress || "";
 
   // 2. Purge items belonging to this invoice
@@ -653,7 +671,7 @@ async function updateInvoice(invoiceId, header, items) {
           bloomMonths: [],
           colors: [],
           suppliers: header.supplier
-            ? [{ name: header.supplier, region: header.supplierAddress, contact: header.supplierPhone }]
+            ? [{ name: header.supplier, region: header.supplierAddress, contact: dropContact(header.supplierPhone) }]
             : [],
           notes: `${new Date().toISOString().slice(0, 10)} 거래 편집으로 자동 생성`
         };
@@ -1026,7 +1044,9 @@ function wireToolbar() {
       const parsed = await importJson(file);
       if (!confirm(`${parsed.species.length}개 수종으로 덮어씁니다. 계속?`)) return;
       parsed.species = (parsed.species || []).map(withMetadata);
-      state.data = parsed;
+      // 이 조치 이전에 내보낸 백업에는 연락처·OCR 원문이 들어 있을 수 있다.
+      // 부팅 시 정리(scrubStoredData)와 같은 규칙을 가져오기에도 적용한다.
+      state.data = scrubStoredData(parsed).data;
       persistAndRerender();
       toast("가져오기 완료");
     } catch (err) {
@@ -1143,6 +1163,16 @@ async function init() {
       alert("데이터를 불러올 수 없습니다. 로컬 서버(python3 -m http.server)로 열어주세요.");
       data = { categories: [], colors: [], species: [] };
     }
+  }
+
+  // 이 조치 이전에 캐시된 연락처·OCR 원문을 정리한다 (sanitize.js).
+  // Cloud-first read 보다 먼저 한다 — pending 재시도(flushPendingWrites)가
+  // 로컬 invoice.analysis 를 원본으로 쓰기 때문이다.
+  const scrubbed = scrubStoredData(data);
+  if (scrubbed.changed) {
+    data = scrubbed.data;
+    storage.save(data);
+    console.info("[app] 저장된 개인정보(연락처·OCR 원문) 정리 완료");
   }
 
   // T6 Phase 1 — 읽기 경로 Cloud 우선. 성공 시 Cloud 채택 + 캐시 갱신,

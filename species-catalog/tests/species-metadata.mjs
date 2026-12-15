@@ -13,15 +13,16 @@
 
 const {
   emptyMetadata, normalizeMetadata, hasMetadata, withMetadata,
-  normalizeMonths, normalizeTriBool, metadataSource,
+  normalizeMonths, metadataSource, normalizeEvergreen,
   normalizeSunlight, normalizeNativeStatus, normalizeDescription, normalizePhotos,
   SUNLIGHT_ENUM, NATIVE_STATUS_ENUM, PHOTO_TYPES, labelForEnum,
   SUNLIGHT_LABELS, NATIVE_STATUS_LABELS,
   isApiLinked, isMetadataReadOnly, renderBloomMonths, iconFor,
   METADATA_FIELDS, DISPLAY_FIELDS, API_FIELDS,
-  METADATA_TEXT_FIELDS, METADATA_MONTH_FIELDS, METADATA_BOOL_FIELDS,
+  METADATA_TEXT_FIELDS, METADATA_MONTH_FIELDS, EVERGREEN_ENUM,
   SUNLIGHT_OPTIONS, PROVIDER_LABELS,
-  METADATA_SCHEMA_VERSION, META_VERSION_FIELD, PHOTO_SOURCES, normalizeProvider
+  CURRENT_SCHEMA_VERSION, META_VERSION_FIELD, PHOTO_SOURCES, normalizeProvider,
+  upgradeMetadata, resolveSyncStatus
 } = await import("../js/utils.js");
 
 function stubEl() {
@@ -52,8 +53,9 @@ check("null 안전", normalizeMetadata(null), emptyMetadata());
 check("문자열 입력 안전", normalizeMetadata("x"), emptyMetadata());
 check("필드 구성", METADATA_FIELDS.length, 1 /* schema_version */ + DISPLAY_FIELDS.length + API_FIELDS.length);
 check("표시 필드 구성", DISPLAY_FIELDS.length,
-      METADATA_TEXT_FIELDS.length + METADATA_MONTH_FIELDS.length + METADATA_BOOL_FIELDS.length +
-      1 /* sunlight */ + 1 /* nativeStatus */ + 1 /* description */ + 1 /* photos */);
+      METADATA_TEXT_FIELDS.length + METADATA_MONTH_FIELDS.length +
+      1 /* sunlight */ + 3 /* nativeStatus · evergreen · sync_status */ +
+      2 /* description · guide */ + 1 /* photos */);
 check("DISPLAY + API + 버전 = 전체", 1 + DISPLAY_FIELDS.length + API_FIELDS.length, METADATA_FIELDS.length);
 
 // ============================================================
@@ -62,12 +64,13 @@ section("2. T10 확장 필드");
 const m = normalizeMetadata({
   scientific_name: "Hydrangea serrata", family: "Hydrangeaceae", genus: "Hydrangea",
   flowering_months: [6, 7, 8], fruiting_months: [9, 10],
-  sunlight: ["partial_shade"], soil: "습윤", plant_type: "관목", evergreen: false,
+  sunlight: ["partial_shade"], soil: "습윤", plant_type: "관목", evergreen: "DECIDUOUS",
   indoorOutdoor: "실외", nativeStatus: "native",
   description: { summary: "산수국", source: "국립수목원" },
   photos: [{ url: "https://x/1.jpg", type: "flower", source: "kna" }],
   provider: { name: "kna", record_id: "KNA00012345",
-              synced_at: "2026-09-15T07:30:00Z", version: "2026-09" }
+              synced_at: "2026-09-15T07:30:00Z", version: "2026-09" },
+  schema_version: 2, sync_status: "SYNCED"
 });
 check("학명", m.scientific_name, "Hydrangea serrata");
 check("과", m.family, "Hydrangeaceae");
@@ -76,14 +79,14 @@ check("개화월", m.flowering_months, [6, 7, 8]);
 check("결실월", m.fruiting_months, [9, 10]);
 check("토양", m.soil, "습윤");
 check("분류", m.plant_type, "관목");
-check("낙엽(false)", m.evergreen, false);
+check("낙엽 enum", m.evergreen, "DECIDUOUS");
 check("사진 배열이 source of truth", m.photos,
       [{ url: "https://x/1.jpg", type: "flower", caption: "", source: "kna" }]);
 check("image_url 은 photos 에서 파생", m.image_url, "https://x/1.jpg");
 check("thumbnail_url 도 파생", m.thumbnail_url, "https://x/1.jpg");
 check("광 조건 enum 배열", m.sunlight, ["partial_shade"]);
 check("자생 enum", m.nativeStatus, "native");
-check("설명 구조", m.description, { summary: "산수국", source: "국립수목원" });
+check("설명 구조", m.description, { summary: "산수국", source: "국립수목원", note: "" });
 check("출처 코드", m.plant_api_source, "kna");
 check("출처 id", m.plant_api_id, "KNA00012345");
 check("hasMetadata = true", hasMetadata(m), true);
@@ -95,13 +98,15 @@ check("월 범위 밖 제거", normalizeMonths([0, 3, 13, 5]), [3, 5]);
 check("월 문자열 → 숫자", normalizeMonths(["4", "5"]), [4, 5]);
 check("월 단건 → 배열", normalizeMonths(6), [6]);
 check("월 null", normalizeMonths(null), []);
-check("상록 true", normalizeTriBool(true), true);
-check("낙엽 false", normalizeTriBool(false), false);
-check("구버전 '상록' 문자열", normalizeTriBool("상록"), true);
-check("구버전 '낙엽' 문자열", normalizeTriBool("낙엽"), false);
-check("미지정", normalizeTriBool(""), "");
-check("알 수 없는 값 → 미지정", normalizeTriBool("아무거나"), "");
-check("evergreen false 도 값으로 센다", hasMetadata(normalizeMetadata({ evergreen: false })), true);
+check("enum 4종", EVERGREEN_ENUM, ["EVERGREEN", "DECIDUOUS", "SEMI_EVERGREEN", "UNKNOWN"]);
+check("구버전 true → EVERGREEN", normalizeEvergreen(true), "EVERGREEN");
+check("구버전 false → DECIDUOUS", normalizeEvergreen(false), "DECIDUOUS");
+check("구버전 '상록' 문자열", normalizeEvergreen("상록"), "EVERGREEN");
+check("반상록", normalizeEvergreen("반상록"), "SEMI_EVERGREEN");
+check("미지정", normalizeEvergreen(""), "UNKNOWN");
+check("알 수 없는 값 → UNKNOWN", normalizeEvergreen("아무거나"), "UNKNOWN");
+check("DECIDUOUS 도 값으로 센다", hasMetadata(normalizeMetadata({ evergreen: false })), true);
+check("UNKNOWN 은 값으로 세지 않는다", hasMetadata(normalizeMetadata({ evergreen: "" })), false);
 
 // ============================================================
 section("4. 알 수 없는 필드 차단");
@@ -113,13 +118,20 @@ check("주입 없음", dirty.hackField, undefined);
 // ============================================================
 section("5. 출처 — 국립수목원 / 사용자 추가 / 미연동");
 // ============================================================
-check("API 연동", metadataSource(m), { kind: "api", code: "kna", label: "국립수목원" });
+check("API 연동", metadataSource(m),
+      { kind: "api", status: "SYNCED", code: "kna", label: "국립수목원" });
+check("새 판이 있으면 갱신 필요", metadataSource(m, { kna: "2026-10" }).kind, "stale");
 check("nire 라벨", metadataSource({ plant_api_source: "nire" }).label, "국립생물자원관");
 check("gbif 라벨", metadataSource({ plant_api_source: "gbif" }).label, "GBIF");
 check("모르는 코드는 그대로", metadataSource({ plant_api_source: "zzz" }).label, "zzz");
-check("사용자 입력", metadataSource(normalizeMetadata({ sunlight: "full_sun" })),
-      { kind: "user", code: "", label: "사용자 추가" });
-check("미연동", metadataSource(emptyMetadata()), { kind: "none", code: "", label: "미연동" });
+check("사용자 입력", metadataSource(normalizeMetadata({ sunlight: "full_sun" })).kind, "user");
+check("미연동", metadataSource(emptyMetadata()).kind, "none");
+// 상태 필드 없이 v2 로 기록된 레코드도 정규화와 계산이 같은 답을 내야 한다.
+check("v2 인데 상태가 없으면 추론",
+      normalizeMetadata({ schema_version: 2, provider: { name: "kna" } }).sync_status, "SYNCED");
+check("정규화와 계산이 같은 답",
+      normalizeMetadata({ schema_version: 2, provider: { name: "kna" } }).sync_status,
+      resolveSyncStatus({ schema_version: 2, provider: { name: "kna" } }));
 check("PROVIDER_LABELS 3종", Object.keys(PROVIDER_LABELS).sort(), ["gbif", "kna", "nire"]);
 
 check("연동 = 읽기 전용", isMetadataReadOnly(m), true);
@@ -154,7 +166,7 @@ section("8. T10.1 — enum · 사진 · 설명 구조");
 // ============================================================
 check("SUNLIGHT_ENUM", SUNLIGHT_ENUM, ["full_sun", "partial_sun", "partial_shade", "shade"]);
 check("NATIVE_STATUS_ENUM", NATIVE_STATUS_ENUM, ["native", "naturalized", "introduced", "cultivar"]);
-check("PHOTO_TYPES", PHOTO_TYPES, ["flower", "leaf", "habit"]);
+check("PHOTO_TYPES", PHOTO_TYPES, ["flower", "leaf", "habit", "fruit"]);
 
 check("normalizeSunlight 한글 → enum", normalizeSunlight("반음지"), ["partial_shade"]);
 check("구분자로 붙은 원문", normalizeSunlight("양지/반음지"), ["full_sun", "partial_shade"]);
@@ -172,14 +184,18 @@ check("모르는 값은 빈 문자열", normalizeNativeStatus("???"), "");
 check("자생 표기", labelForEnum(NATIVE_STATUS_LABELS, "naturalized"), "🌾 귀화종");
 
 check("설명 문자열 → 구조", normalizeDescription("설명입니다", "국립수목원"),
-      { summary: "설명입니다", source: "국립수목원" });
+      { summary: "설명입니다", source: "국립수목원", note: "" });
 check("HTML 은 저장하지 않는다",
       normalizeDescription("<p>산지 <b>계곡</b>에 자란다</p>").summary, "산지 계곡에 자란다");
 check("br 은 공백으로", normalizeDescription("가<br>나").summary, "가 나");
 check("엔티티 복원", normalizeDescription("가&amp;나").summary, "가&나");
-check("빈 설명은 출처도 비움", normalizeDescription("", "국립수목원"), { summary: "", source: "" });
+check("빈 설명은 출처도 비움", normalizeDescription("", "국립수목원"),
+      { summary: "", source: "", note: "" });
 check("구조 그대로 받기", normalizeDescription({ summary: "가", source: "GBIF" }),
-      { summary: "가", source: "GBIF" });
+      { summary: "가", source: "GBIF", note: "" });
+// note 는 사용자 메모다 — 출처가 주지 않고, 동기화가 지우지 않는다.
+check("사용자 메모 보존", normalizeDescription({ summary: "가", note: "현장 메모" }).note, "현장 메모");
+check("메모도 HTML 은 벗긴다", normalizeDescription({ note: "<b>메모</b>" }).note, "메모");
 
 check("사진 문자열 배열도 받는다",
       normalizePhotos(["https://x/a.jpg"]), [{ url: "https://x/a.jpg", type: "", caption: "", source: "" }]);
@@ -200,17 +216,18 @@ check("구버전 sunlight 문자열", legacyMeta.sunlight, ["full_sun"]);
 check("구버전 nativeStatus", legacyMeta.nativeStatus, "introduced");
 check("구버전 description 문자열", legacyMeta.description.summary, "옛 설명");
 check("구버전 image_url → photos", legacyMeta.photos, [{ url: "https://x/old.jpg", type: "", caption: "", source: "" }]);
-check("구버전 evergreen 문자열", legacyMeta.evergreen, false);
+check("구버전 evergreen 문자열", legacyMeta.evergreen, "DECIDUOUS");
 check("구버전도 hasMetadata", hasMetadata(legacyMeta), true);
 
 // ============================================================
 section("9. P0 — schema_version · provider · photos[].source");
 // ============================================================
-check("빈 metadata 에도 버전", emptyMetadata()[META_VERSION_FIELD], METADATA_SCHEMA_VERSION);
-check("현재 버전은 1", METADATA_SCHEMA_VERSION, 1);
-check("버전 없으면 현재 판으로", normalizeMetadata({})[META_VERSION_FIELD], METADATA_SCHEMA_VERSION);
-check("정수가 아니면 현재 판", normalizeMetadata({ schema_version: 0.5 })[META_VERSION_FIELD], METADATA_SCHEMA_VERSION);
-check("정수 버전 보존", normalizeMetadata({ schema_version: 2 })[META_VERSION_FIELD], 2);
+check("빈 metadata 에도 버전", emptyMetadata()[META_VERSION_FIELD], CURRENT_SCHEMA_VERSION);
+check("현재 버전은 2", CURRENT_SCHEMA_VERSION, 2);
+check("버전 없으면 현재 판으로", normalizeMetadata({})[META_VERSION_FIELD], CURRENT_SCHEMA_VERSION);
+check("정수가 아니면 현재 판", normalizeMetadata({ schema_version: 0.5 })[META_VERSION_FIELD], CURRENT_SCHEMA_VERSION);
+check("읽은 값은 항상 현재 판", normalizeMetadata({ schema_version: 1 })[META_VERSION_FIELD], CURRENT_SCHEMA_VERSION);
+check("업그레이드 후 상태 부여", normalizeMetadata({ schema_version: 1 }).sync_status, "PENDING");
 
 check("provider 구조", m.provider,
       { name: "kna", record_id: "KNA00012345", synced_at: "2026-09-15T07:30:00Z", version: "2026-09" });
@@ -236,6 +253,55 @@ check("모르는 출처는 빈 값", normalizePhotos([{ url: "u", source: "zzz" 
 check("기본 출처 주입", normalizePhotos([{ url: "u" }], 5, "nire")[0].source, "nire");
 check("항목 출처가 기본보다 우선",
       normalizePhotos([{ url: "u", source: "user" }], 5, "kna")[0].source, "user");
+
+// ── 캡션 → 종류 승격 (T11-3.3) ──────────────────────────────
+/**
+ * 국립수목원은 종류를 별도 필드가 아니라 캡션에 담는다. 그래서 캡션도 보되
+ * **정확히 일치할 때만** 승격한다. 포함 검색을 하면 "꽃받침"이 꽃이 되고
+ * "꽃과 잎"은 순서에 따라 답이 달라진다 — 그건 추측이다.
+ */
+const capType = c => normalizePhotos([{ url: "u", caption: c }])[0].type;
+check("캡션 꽃 → flower", capType("꽃"), "flower");
+check("캡션 잎 → leaf", capType("잎"), "leaf");
+check("캡션 열매 → fruit", capType("열매"), "fruit");
+check("캡션 수형 → habit", capType("수형"), "habit");
+check("캡션 전체 → habit", capType("전체"), "habit");
+
+// 아래는 전부 빈 값 — 어느 종류인지 단정할 근거가 없다.
+for (const c of ["꽃 접사", "꽃받침", "꽃과 잎", "잎 뒷면", "전체 모습", "수피",
+                 "6월에 촬영한 모습"]) {
+  check(`부분 일치는 승격하지 않는다 — ${c}`, capType(c), "");
+}
+
+check("종류 필드가 캡션보다 우선",
+      normalizePhotos([{ url: "u", type: "잎", caption: "꽃" }])[0].type, "leaf");
+check("종류가 비면 캡션이 받는다",
+      normalizePhotos([{ url: "u", type: "", caption: "꽃" }])[0].type, "flower");
+check("승격해도 캡션은 그대로 남는다",
+      normalizePhotos([{ url: "u", caption: "꽃" }])[0].caption, "꽃");
+check("캡션이 HTML 이어도 벗기고 본다",
+      normalizePhotos([{ url: "u", caption: "<b>꽃</b>" }])[0].type, "flower");
+check("캡션이 없으면 빈 값", normalizePhotos([{ url: "u" }])[0].type, "");
+
+// ============================================================
+section("11. 멱등성 — normalizeMetadata 를 여러 번 지나간다");
+// ============================================================
+/**
+ * 실제 호출 경로가 이렇다: Cloud 로드에서 한 번 · LocalStorage 병합에서 한 번 ·
+ * 저장 직전에 다시 한 번. 같은 레코드가 세 번 정규화되므로, 두 번째 통과에서
+ * 값이 바뀌면 사용자가 본 화면과 DB 에 들어간 값이 달라진다.
+ */
+for (const [label, input] of Object.entries({
+  "빈 입력":       {},
+  "구버전 사진":   { image_url: "https://x/a.jpg" },
+  "구버전 연동":   { plant_api_source: "kna", plant_api_id: "K1", evergreen: false },
+  "한글 구버전":   { sunlight: "양지", description: "설명 문장", flowering_months: [5, 6] },
+  "사용자 입력":   { sunlight: "full_sun", soil: "사질양토" }
+})) {
+  const once = normalizeMetadata(input);
+  check(`${label} — 두 번째가 같다`, normalizeMetadata(once), once);
+  check(`${label} — 왕복 후에도 같다`, normalizeMetadata(JSON.parse(JSON.stringify(once))), once);
+}
 
 // ============================================================
 console.log("\n" + "=".repeat(52));

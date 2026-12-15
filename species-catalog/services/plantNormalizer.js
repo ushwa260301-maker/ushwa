@@ -19,15 +19,6 @@
  *   (tests/plant-service.mjs 의 "순수 함수" 절이 이를 고정한다)
  */
 
-/**
- * metadata 스키마 버전.
- *
- * 앞으로 flower_color · fall_color · growth_rate · hardiness_zone 같은 필드가
- * 계속 붙는다. 그때 "이 레코드는 어느 시점 구조인가"를 알 수 있어야 마이그레이션
- * 기준점이 생긴다. 필드를 더하거나 의미를 바꿀 때 이 숫자를 올린다.
- */
-export const METADATA_SCHEMA_VERSION = 1;
-
 /** 사진 출처. 외부 DB 와 사용자 업로드가 섞이지 않게 한다. */
 export const PHOTO_SOURCES = ["kna", "nire", "gbif", "user"];
 
@@ -37,8 +28,31 @@ export const SUNLIGHT_ENUM = ["full_sun", "partial_sun", "partial_shade", "shade
 /** 자생 구분 enum. */
 export const NATIVE_STATUS_ENUM = ["native", "naturalized", "introduced", "cultivar"];
 
+/**
+ * 상록성 enum (schema v2).
+ *
+ * 불리언이던 것을 enum 으로 바꾼 이유는 **반상록**이다. 한국 조경에서 흔한데
+ * true/false 로는 표현할 수 없었고, 모르는 경우와 낙엽인 경우도 구분되지 않았다.
+ */
+export const EVERGREEN_ENUM = ["EVERGREEN", "DECIDUOUS", "SEMI_EVERGREEN", "UNKNOWN"];
+
+/**
+ * metadata 상태 enum (schema v2).
+ *
+ *   PENDING      아직 아무 정보가 없다
+ *   SYNCED       외부 DB 에서 받아왔다
+ *   USER_EDITED  사람이 직접 입력·수정했다
+ *   STALE        출처에 더 새 판이 있다 — **저장하지 않고 화면에서 계산한다**
+ *
+ * STALE 을 저장하지 않는 이유: 최신 판이 나오는 시점은 우리가 모른다. 저장해
+ * 두면 그 값 자체가 낡아서, "STALE 이라고 저장돼 있지만 이미 최신"인 상태가
+ * 생긴다. 저장은 PENDING · SYNCED · USER_EDITED 셋만 한다.
+ */
+export const SYNC_STATUS_ENUM = ["PENDING", "SYNCED", "USER_EDITED", "STALE"];
+export const STORED_SYNC_STATUS = ["PENDING", "SYNCED", "USER_EDITED"];
+
 /** 사진 종류. 모르면 "habit"(수형)으로 두지 않고 빈 값으로 둔다. */
-export const PHOTO_TYPES = ["flower", "leaf", "habit"];
+export const PHOTO_TYPES = ["flower", "leaf", "habit", "fruit"];
 
 /** 한글 표기 → enum. 구버전 데이터와 한국어 응답을 함께 받는다. */
 const SUNLIGHT_ALIASES = {
@@ -60,7 +74,8 @@ const NATIVE_ALIASES = {
 const PHOTO_TYPE_ALIASES = {
   "꽃": "flower", "화": "flower", "flower": "flower",
   "잎": "leaf", "엽": "leaf", "leaf": "leaf",
-  "수형": "habit", "전체": "habit", "habit": "habit"
+  "수형": "habit", "전체": "habit", "habit": "habit",
+  "열매": "fruit", "과실": "fruit", "결실": "fruit", "fruit": "fruit"
 };
 
 const clean = v => (v === undefined || v === null ? "" : String(v).trim());
@@ -104,17 +119,25 @@ export function normalizeNativeStatus(raw) {
 }
 
 /**
- * 설명 → `{ summary, source }`.
+ * 설명 → `{ summary, source, note }`.
  *
  * **원문 HTML 은 저장하지 않는다.** 태그를 지우고 공백을 정리한 평문만 남긴다.
  * 출처 표기가 없으면 빈 문자열이며, 지어내지 않는다.
+ *
+ * `note` 는 **사용자 메모**다. 출처는 이 값을 주지 않으므로 동기화가 덮어쓰지
+ * 않는다(metadataMerge 참조). summary 와 섞지 않는 이유가 그것이다 —
+ * 한 필드에 두면 갱신할 때 사람이 쓴 문장을 함께 지우게 된다.
  */
 export function normalizeDescription(raw, fallbackSource = "") {
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    return { summary: stripHtml(raw.summary), source: clean(raw.source) || clean(fallbackSource) };
+    return {
+      summary: stripHtml(raw.summary),
+      source:  clean(raw.source) || clean(fallbackSource),
+      note:    stripHtml(raw.note)
+    };
   }
   const summary = stripHtml(raw);
-  return { summary, source: summary ? clean(fallbackSource) : "" };
+  return { summary, source: summary ? clean(fallbackSource) : "", note: "" };
 }
 
 /** 태그 제거 + 엔티티 일부 복원 + 공백 정리. 평문만 남는다. */
@@ -145,6 +168,27 @@ export function stripHtml(v) {
  * @param {number} [max]
  * @param {string} [defaultSource]
  */
+/**
+ * 사진 종류 판정 — **정확히 일치할 때만.**
+ *
+ * 국립수목원은 종류를 별도 필드가 아니라 캡션("꽃" · "잎")에 담는다. 그래서
+ * 캡션도 본다. 다만 **포함 검색은 하지 않는다.**
+ *
+ *   "꽃받침"   꽃이 들어 있지만 꽃 사진이 아니다
+ *   "꽃과 잎"  둘 다 들어 있어 어느 쪽인지 정할 근거가 없다
+ *   "전체 모습" "전체" 가 들어 있지만 같은 말이라고 단정할 수 없다
+ *
+ * 애매하면 빈 값으로 둔다. 틀린 분류는 없는 분류보다 나쁘다 — 사진 병합 자리가
+ * (출처, 종류)라서, 잘못 붙은 종류는 엉뚱한 사진을 밀어낸다.
+ */
+function photoType(raw) {
+  const v = clean(raw);
+  if (!v) return "";
+  const low = v.toLowerCase();
+  if (PHOTO_TYPES.includes(low)) return low;
+  return PHOTO_TYPE_ALIASES[v] || PHOTO_TYPE_ALIASES[low] || "";
+}
+
 export function normalizePhotos(raw, max = 5, defaultSource = "") {
   const out = [];
   const seen = new Set();
@@ -153,11 +197,12 @@ export function normalizePhotos(raw, max = 5, defaultSource = "") {
     const url = clean(obj.url || obj.src || obj.image_url);
     if (!url || seen.has(url)) continue;
     seen.add(url);
-    const t = clean(obj.type).toLowerCase();
-    const type = PHOTO_TYPES.includes(t) ? t : (PHOTO_TYPE_ALIASES[clean(obj.type)] || "");
+    const caption = stripHtml(obj.caption);
+    // 종류 필드가 먼저다. 없을 때만 캡션을 본다 — 캡션은 설명이지 분류가 아니다.
+    const type = photoType(obj.type) || photoType(caption);
     const srcRaw = clean(obj.source) || clean(defaultSource);
     const source = PHOTO_SOURCES.includes(srcRaw.toLowerCase()) ? srcRaw.toLowerCase() : "";
-    out.push({ url, type, caption: stripHtml(obj.caption), source });
+    out.push({ url, type, caption, source });
     if (out.length >= max) break;
   }
   return out;
@@ -165,20 +210,95 @@ export function normalizePhotos(raw, max = 5, defaultSource = "") {
 
 /** 1~12 정수만. */
 export function normalizeMonths(raw) {
-  return toList(raw).map(Number)
-    .filter(n => Number.isInteger(n) && n >= 1 && n <= 12)
+  return toList(raw).flatMap(monthsFromToken)
     .filter((n, i, a) => a.indexOf(n) === i)
     .sort((a, b) => a - b);
 }
 
-/** true(상록) · false(낙엽) · ""(미지정). */
+const inMonth = n => Number.isInteger(n) && n >= 1 && n <= 12;
+
+/**
+ * 근사 표기 — `"3월경"` · `"3월 말"` · `"3월 중순"`.
+ *
+ * 이런 꼬리표는 **날짜**를 흐릴 뿐 **월**을 흐리지 않는다. `"3월경"` 은 3월이라고
+ * 말하고 있고, 우리가 저장하는 단위는 월이다. 그래서 받아들인다 —
+ * 몇 월인지 아예 말하지 않는 `"초여름"` 과는 다른 경우다.
+ */
+const ABOUT = "(?:경|쯤|께|초|초순|중|중순|말|말경|상순|하순)";
+/** 월 하나. `"6"` · `"6월"` · `"6월경"` — 꼬리표는 월 뒤에만 붙는다. */
+const MONTH = `(\\d{1,2})\\s*(?:월\\s*${ABOUT}?)?`;
+/** `"6~8월"` · `"6월~8월"` · `"6-8"` · `"3월 말~4월 초"` */
+const MONTH_RANGE = new RegExp(`^${MONTH}\\s*[~∼〜\\-–—]\\s*${MONTH}$`);
+const MONTH_ONE   = new RegExp(`^${MONTH}$`);
+
+/**
+ * 토큰 하나 → 월 목록.
+ *
+ * 국가 식물 DB 는 개화기를 `"6~8월"` 같은 **문장으로** 준다. Provider 는 그
+ * 원문을 그대로 넘기므로(PlantRecord 의 `floweringMonthsRaw`) 범위를 펼치는
+ * 일은 여기서 한다 — 숫자만 긁으면 `"6~8월"` 이 6월과 8월이 되고 7월이 사라진다.
+ *
+ * **월을 말하지 않은 표기는 버린다.** `"봄"` · `"연중"` · `"초여름"` 은 몇 월인지
+ * 원문에 없다 — 그럴듯한 달을 채우는 건 원본에 없는 데이터를 만드는 일이다.
+ * 기준은 "불확실한가" 가 아니라 **"월이 적혀 있는가"** 다.
+ *
+ * 토큰 전체가 해석돼야 받는다. `"6월경 또는 이듬해"` 처럼 설명이 더 붙으면
+ * 버린다 — 그 뒷말이 무엇을 한정하는지 알 수 없다.
+ */
+function monthsFromToken(token) {
+  const t = String(token ?? "").trim();
+  if (!t) return [];
+
+  const range = t.match(MONTH_RANGE);
+  if (range) {
+    const from = Number(range[1]), to = Number(range[2]);
+    if (!inMonth(from) || !inMonth(to)) return [];
+    // `"12~2월"` 처럼 해를 넘기는 표기도 있다 — 12 다음은 1 로 돌린다.
+    const out = [];
+    for (let m = from; out.length <= 12; m = m === 12 ? 1 : m + 1) {
+      out.push(m);
+      if (m === to) return out;
+    }
+    return [];
+  }
+
+  const one = t.match(MONTH_ONE);
+  if (one) { const n = Number(one[1]); return inMonth(n) ? [n] : []; }
+  return [];
+}
+
+/**
+ * 상록성 → EVERGREEN_ENUM.
+ *
+ * **SEMI_EVERGREEN 은 출처가 그렇게 말할 때만 쓴다.** 애매해 보인다는 이유로
+ * 추측해 넣지 않는다 — 모르면 UNKNOWN 이다.
+ *
+ * 구버전 불리언(true/false)도 읽는다 — schema v1 레코드가 그렇게 저장돼 있다.
+ */
 export function normalizeEvergreen(raw) {
-  if (raw === true || raw === "true") return true;
-  if (raw === false || raw === "false") return false;
+  if (raw === true)  return "EVERGREEN";
+  if (raw === false) return "DECIDUOUS";
   const v = clean(raw);
-  if (v === "상록" || v === "상록성" || v.toLowerCase() === "evergreen") return true;
-  if (v === "낙엽" || v === "낙엽성" || v.toLowerCase() === "deciduous") return false;
-  return "";
+  if (!v) return "UNKNOWN";
+  const up = v.toUpperCase();
+  if (EVERGREEN_ENUM.includes(up)) return up;
+  if (v === "true")  return "EVERGREEN";
+  if (v === "false") return "DECIDUOUS";
+  const low = v.toLowerCase();
+  if (v === "반상록" || v === "반상록성" || low === "semi-evergreen" || low === "semi evergreen")
+    return "SEMI_EVERGREEN";
+  if (v === "상록" || v === "상록성" || low === "evergreen") return "EVERGREEN";
+  if (v === "낙엽" || v === "낙엽성" || low === "deciduous") return "DECIDUOUS";
+  return "UNKNOWN";
+}
+
+/**
+ * 저장되는 metadata 상태 → enum. STALE 은 저장 대상이 아니므로 받아도 버린다
+ * (화면에서 계산한다 — resolveSyncStatus 참조).
+ */
+export function normalizeSyncStatus(raw) {
+  const v = clean(raw).toUpperCase();
+  return STORED_SYNC_STATUS.includes(v) ? v : "";
 }
 
 /**

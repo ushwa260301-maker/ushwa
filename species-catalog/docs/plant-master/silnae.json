@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "key": "silnae",
+  "group": "실내",
+  "title": "Plant Master — 실내식물 리스트",
+  "basis": {
+    "trade": "거래 품명 목록 — 승빈님 제공(2026-09-30 08:53). 품명·category 로 묶인 조회 결과라 같은 품명이 나뉜 경우 건수가 작게 잡혔을 수 있다."
+  },
+  "entries": [
+    {
+      "name": "버킨",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "품종 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "버킨",
+          "cases": 1,
+          "qty": 3
+        }
+      ],
+      "note": "실내 관엽 품종으로 보인다 — 기본종에 잇지 않는다."
+    },
+    {
+      "name": "알리고무나무",
+      "knaQuery": null,
+      "status": "HUMAN",
+      "nameType": "유통명 의심",
+      "sources": [
+        "trade"
+      ],
+      "trade": [
+        {
+          "name": "알리고무나무",
+          "cases": 1,
+          "qty": 3
+        }
+      ],
+      "note": "고무나무류 유통명 — 조회할 국명은 사람이 정한다."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "key": "deonggul",
+  "group": "덩굴",
+  "title": "Plant Master — 덩굴 리스트",
+  "basis": {
+    "trade": "거래 품명 목록 — 승빈님 제공(2026-09-30 08:53).",
+    "plant_taxa": "Supabase plant_taxa SELECT (2026-09-30) 와 그 원문 재계산(dry-run). 2026-12-14 DB 복구 후 다시 SELECT — 15행·국명 그대로(능소화 포함). 같은 날 근거 SQL: plant_images 국명 정확 일치 0건."
+  },
+  "entries": [
+    {
+      "name": "능소화", "knaQuery": "능소화", "status": "REGISTERED", "nameType": "기본종 후보",
+      "sources": ["trade", "plant_taxa"],
+      "trade": [{ "name": "능소화", "cases": 10, "qty": 10 }],
+      "taxa": { "scientific_name": "Campsis grandiflora (Thunb.) K.Schum.", "family": "능소화과", "genus": "능소화속",
+                "rawText": false, "unreproduced": ["광조건 양지 · 개화 8,9 — 원문 없음"] },
+      "note": "Batch 1. 원문 없이 파생값만 있다. 거래의 '능소화' 가 미국능소화를 포함하는지는 사람이 확인한다."
+    }
+  ]
+}
