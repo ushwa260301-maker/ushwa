@@ -1,7 +1,19 @@
 {
   "permissions": {
     "allow": [
-      "mcp__supabase__execute_sql"
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "mcp__supabase",
+      "mcp__supabase__execute_sql",
+      "mcp__claude-artifacts",
+      "mcp__Claude_Docs"
     ]
   }
 }
