@@ -8,6 +8,7 @@
  * to draw it.
  */
 
+import { displayImageUrl } from "./plantImageUrl.js";
 import {
   MONTHS,
   colorFor,
@@ -192,7 +193,7 @@ function fillGuidePhotos(strip, meta) {
   for (const photo of photos) {
     const label = PHOTO_TYPE_LABELS[photo.type] || "";
     const img = document.createElement("img");
-    img.src = photo.url;
+    img.src = displayImageUrl(photo.url);
     img.alt = photo.caption || label || "";
     img.title = [label, photo.caption].filter(Boolean).join(" · ");
     img.loading = "lazy";

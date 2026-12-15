@@ -27,6 +27,7 @@ import { canonicalScientificName } from "../services/scientificName.js";
 import { fetchDetail, mergeDetail, resolveScientificName, sourceLabel }
   from "./plantDetailSource.js";
 import { listTaxa, searchTaxa } from "./plantTaxaSource.js";
+import { displayImageUrl } from "./plantImageUrl.js";
 
 const SEARCH_DEBOUNCE_MS = 200;
 
@@ -460,13 +461,14 @@ function renderRaw(habitat, shape) {
  * 대표 이미지. 없으면 자리표시자를 남겨 **칸 크기를 유지한다** —
  * 값이 채워질 때 화면이 뛰지 않는다.
  *
- * 이미지가 깨져도 같은 자리로 되돌린다. 국립수목원 URL 은 http 라
- * https 페이지에서 차단될 수 있고, 그때 빈 깨진 아이콘을 보여 주는 것보다
- * "이미지 없음"이 정직하다.
+ * 국립수목원 URL 은 http 라 https 페이지에서 그대로 쓰면 뜨지 않는다 —
+ * `displayImageUrl` 이 Edge Function `plant-image` 를 거친 https 주소로 바꾼다.
+ * 그래도 깨지면 같은 자리로 되돌린다. 빈 깨진 아이콘보다
+ * "이미지를 불러오지 못했습니다"가 정직하다.
  */
 function renderPhoto(url, alt) {
   if (!els.dImage || !els.dPhotoNil) return;
-  const src = String(url ?? "").trim();
+  const src = displayImageUrl(url);
   if (!src) {
     els.dImage.hidden = true;
     els.dImage.removeAttribute("src");
