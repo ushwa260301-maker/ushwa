@@ -42,5 +42,5 @@
 ## 근거
 
 - **trade** — 거래 품명 목록 — 승빈님 제공(2026-09-30 08:53).
-- **plant_taxa** — Supabase plant_taxa SELECT (2026-09-30) 와 그 원문 재계산(dry-run). 2026-12-14 현재 DB 접근 불가라 다시 확인하지 못했다.
+- **plant_taxa** — Supabase plant_taxa SELECT (2026-09-30) 와 그 원문 재계산(dry-run). 2026-12-14 DB 복구 후 다시 SELECT — 15행·국명 그대로(능소화 포함). 같은 날 근거 SQL: plant_images 국명 정확 일치 0건.
 - **거래 수치 주의** — 조회문이 품명과 species.category 로 함께 묶었다 — 같은 품명이 category 별로 나뉘면 건수·수량이 작게 잡혔을 수 있다 (예: 스크령하멜른 4/910 vs 3/810).
