@@ -106,11 +106,31 @@ export function canonicalScientificName(name) {
   const tokens = s.split(" ");
   const out = [tokens[0]];          // 속명은 언제나 남는다
   let keepNext = false;             // 계급 표시·교배종 기호 바로 뒤는 소명이다
+  let inAuthor = false;             // 명명자 구간 — 계급 표시가 나올 때까지 건너뛴다
 
   for (let i = 1; i < tokens.length; i++) {
     const t = tokens[i];
-    if (HYBRID.has(t)) { out.push("×"); keepNext = true; continue; }
     const low = t.toLowerCase();
+    // 명명자 구간은 **끝이 아니다.** 국제식물명명규약의 표준 표기는 종 명명자
+    // 뒤에 하위 계급이 온다:
+    //
+    //   Buxus sinica (Rehder & E.H.Wilson) M.Cheng var. insularis (Nakai) M.Cheng
+    //
+    // 첫 명명자에서 멈추면 `var. insularis` 를 잃고 변종이 원종(`Buxus sinica`)
+    // 으로 둔갑한다 — 원종 사진이 변종에 붙는다. 그래서 명명자 구간에서는
+    // **계급 표시 + 소문자 소명** 만 다시 읽는다. 그 밖의 토큰은 모두 명명자다.
+    //
+    // 소문자로 좁히는 이유: 명명자 안의 `f.` 는 filius(아들)일 수 있다 —
+    // `Hook. f.` · `L. f.`. 종 아래 계급의 소명은 언제나 소문자이고, 대문자
+    // 이름을 취하는 `sect.` · `ser.` 는 종 명명자 뒤에 오지 않는다.
+    if (inAuthor) {
+      const next = tokens[i + 1];
+      if (RANK.has(low) && next && EPITHET.test(next) && !CONNECTOR.has(next)) {
+        out.push(low); keepNext = true; inAuthor = false;
+      }
+      continue;
+    }
+    if (HYBRID.has(t)) { out.push("×"); keepNext = true; continue; }
     // 계급 표시는 **뒤에 이름이 따라와야** 계급이다.
     //
     //   Hydrangea serrata (Thunb.) Ser.   ← Ser. 는 Seringe, 명명자다
@@ -124,8 +144,7 @@ export function canonicalScientificName(name) {
       out.push(low); keepNext = true; continue;
     }
     if (keepNext) { out.push(t); keepNext = false; continue; }
-    if (CONNECTOR.has(low)) break;
-    if (!EPITHET.test(t)) break;    // 대문자로 시작하면 명명자다
+    if (CONNECTOR.has(low) || !EPITHET.test(t)) { inAuthor = true; continue; }   // 대문자로 시작하면 명명자다
     out.push(t);
   }
 
