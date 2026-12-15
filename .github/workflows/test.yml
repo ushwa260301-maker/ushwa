@@ -69,7 +69,7 @@ jobs:
         run: |
           set -e
           for t in species-metadata metadata-migration plant-service plant-sync \
-                   plant-detail-source plant-taxa-source plant-master-list plant-image-url \
+                   plant-detail-source plant-taxa-source plant-master-list plant-image-url card-photo-source \
                    plant-search-kna kna-plant-resource kna-taxon-text \
                    providers/knaProvider providers/plantImage providers/plantResource; do
             echo "::group::$t"

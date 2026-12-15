@@ -90,6 +90,47 @@
   white-space: nowrap;
 }
 
+/* -------------- 썸네일 (plant_images · 읽기 전용) --------------
+   사진이 있는 카드만 보인다(hidden). 비율을 고정해 원본 크기가 제각각이어도
+   카드 높이가 들쭉날쭉하지 않게 한다. */
+.card-photo {
+  margin: -2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.card-photo[hidden] { display: none; }
+.card-photo-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--rule-soft);
+  background: var(--panel-2);
+}
+.card-photo-cap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.card-photo-basis {
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  white-space: nowrap;
+}
+/* 국명 일치는 학명 확정이 아니다 — 학명 일치와 한눈에 구분되게 한다. */
+.card-photo-basis[data-basis="korean_name"] {
+  color: var(--bloom-ink);
+  background: var(--bloom-soft);
+  border-color: transparent;
+}
+
 /* -------------- Phenology strip (bloom months) -------------- */
 .phenology { display: flex; flex-direction: column; gap: 6px; }
 .phenology-label {
