@@ -66,7 +66,8 @@ const MIGRATIONS = [
 const MAINTENANCE = [
   "2026-09-28_remove_ocr_pii_1_preview.sql",
   "2026-09-28_remove_ocr_pii_2_cleanup.sql",
-  "2026-09-28_remove_ocr_pii_3_verify.sql"
+  "2026-09-28_remove_ocr_pii_3_verify.sql",
+  "2026-12-15_register_guide_species.sql"     // species 12행 INSERT 기록 (스키마 변경 없음)
 ];
 
 // ---------------------------------------------------------------------------
