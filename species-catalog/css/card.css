@@ -381,6 +381,18 @@
 .guide-badge[data-kind="plantType"] { background: rgba(121,  85,  72, .13); }
 
 .guide-photos { display: flex; gap: 6px; }
+/* 국명 완전 일치로 붙은 사진 — 학명 확정이 아님을 사진 바로 아래에 밝힌다. */
+.guide-photo-note {
+  align-self: flex-start;
+  margin: -2px 0 0;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--bloom-ink);
+  background: var(--bloom-soft);
+  white-space: nowrap;
+}
 .guide-photo {
   width: 100%;
   max-height: 140px;

@@ -5,7 +5,8 @@
 globalThis.document = { addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } };
 globalThis.location = { search: "" };
 
-const { fetchPrimaryImage, resolvePlantImage } = await import("../js/plantDetailSource.js");
+const { fetchPrimaryImage, resolvePlantImage, PHOTO_BASIS } = await import("../js/plantDetailSource.js");
+const { photoBasisNote } = await import("../js/components.js");
 const { createPhotoLookup, photoKey } = await import("../js/cardPhotos.js");
 const { guideOnlyCards, bloomRange, toGuideCard } = await import("../js/guideCards.js");
 const { searchSpecies } = await import("../js/plantGuideModal.js");
@@ -73,6 +74,31 @@ const file = r => String(r?.image?.image_url || r?.image_url || "").split("/").p
   check("국명 부분일치는 안 붙인다", r.image === null);
   r = await resolvePlantImage(null, { name: "남천" });
   check("client 없음 → 사진 없음", r.image === null);
+}
+
+// 2-1. 근거(basis) — 국명으로 붙은 사진은 "확인 전" 표시
+{
+  const c = fakeClient();
+  let r = await resolvePlantImage(c, { name: "라벤더", scientificName: "Lavandula angustifolia" });
+  check("학명으로 붙으면 basis=학명", r.basis === PHOTO_BASIS.SCIENTIFIC, r.basis);
+  r = await resolvePlantImage(c, { name: "남천", scientificName: "" });
+  check("학명 없이 국명으로 붙으면 basis=국명", r.basis === PHOTO_BASIS.KOREAN, r.basis);
+  r = await resolvePlantImage(c, { name: "맥문동", scientificName: "Liriope platyphylla" });
+  check("학명에 사진이 없어 국명으로 붙어도 basis=국명", r.basis === PHOTO_BASIS.KOREAN, r.basis);
+  r = await resolvePlantImage(c, { name: "남천나무", scientificName: "" });
+  check("사진 없으면 basis 없음", r.image === null && r.basis === "", r.basis);
+  check("client 없음 → basis 없음", (await resolvePlantImage(null, { name: "남천" })).basis === "");
+
+  const lookup = createPhotoLookup(async () => c);
+  check("카드 조회 결과에 basis 가 실린다(국명)", (await lookup("남천", ""))?.basis === PHOTO_BASIS.KOREAN);
+  check("카드 조회 결과에 basis 가 실린다(학명)",
+        (await lookup("라벤더", "Lavandula angustifolia"))?.basis === PHOTO_BASIS.SCIENTIFIC);
+
+  const note = photoBasisNote(PHOTO_BASIS.KOREAN, { name: "남천", scientificName: "Nandina domestica Thunb." });
+  check("국명 일치 표시 문구", note?.text === "국명 일치 · 확인 전", note?.text);
+  check("툴팁에 국명과 사진 학명", /'남천'/.test(note?.title) && /Nandina domestica Thunb\./.test(note?.title), note?.title);
+  check("학명 일치는 표시 없음", photoBasisNote(PHOTO_BASIS.SCIENTIFIC, { name: "라벤더" }) === null);
+  check("근거 없음은 표시 없음", photoBasisNote("", {}) === null && photoBasisNote(undefined) === null);
 }
 
 // 3. createPhotoLookup — 캐시·미로그인
