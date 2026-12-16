@@ -162,5 +162,41 @@ const file = r => String(r?.image?.image_url || r?.image_url || "").split("/").p
   }
 }
 
+// 6. 정식 등록 뒤 — 같은 국명이면 도감 카드 없음, 괄호는 다른 이름
+{
+  const guide = [
+    { id: "pg-110-01", name: "가우라(분홍)", scientific_name: "Gaura lindheimeri" },
+    { id: "pg-110-02", name: "가우라(흰색)", scientific_name: "Gaura lindheimeri" },
+  ];
+  check("메인에 '가우라'만 있으면 (분홍)·(흰색) 카드는 남음",
+    guideOnlyCards(guide, [{ id: "x", name: "가우라" }]).length === 2);
+  check("정식 등록 뒤 도감 카드 0",
+    guideOnlyCards(guide, [{ id: "sp-078", name: "가우라(분홍)" }, { id: "sp-079", name: " 가우라(흰색) " }]).length === 0);
+}
+
+// 7. 국립수목원 사진 자료 전체 검색 — 부분일치, 한 종 한 줄
+{
+  const { searchPlantImages, escapeLike } = await import("../js/plantDetailSource.js");
+  const { searchExtras } = await import("../js/plantGuideModal.js");
+  const calls = [];
+  const c = { from(table) { const f = []; let lim = Infinity; const b = {
+    select() { return b; }, limit(n) { lim = n; return b; },
+    ilike(col, pat) { calls.push(`${col}:${pat}`); const needle = pat.slice(1, -1).replace(/\\(.)/g, "$1").toLowerCase();
+      f.push(r => String(r[col] ?? "").toLowerCase().includes(needle)); return b; },
+    then(res, rej) { return Promise.resolve({ data: IMAGES.filter(r => f.every(fn => fn(r))).slice(0, lim), error: null }).then(res, rej); } }; return b; } };
+  let r = await searchPlantImages(c, "라벤더");
+  check("국명 부분일치: 라벤더·프렌치라벤더", r.rows.map(x => x.korean_name).join() === "라벤더,프렌치라벤더", r.rows.map(x => x.korean_name).join());
+  check("완전 일치가 맨 위", r.rows[0].korean_name === "라벤더");
+  r = await searchPlantImages(c, "gaura");
+  check("학명 부분일치(대소문자 무시)·품종도 후보로", r.rows.length === 2, String(r.rows.length));
+  check("국명·학명 두 번 묻는다", calls.some(x => x.startsWith("korean_name:")) && calls.some(x => x.startsWith("scientific_name:")));
+  check("빈 검색어 → 조회 안 함", (await searchPlantImages(c, " ")).rows.length === 0);
+  check("client 없음 → []", (await searchPlantImages(null, "라벤더")).rows.length === 0);
+  check("ilike 특수문자 이스케이프", escapeLike("50%_a\\b") === "50\\%\\_a\\\\b");
+  const extras = [{ name: "붓꽃", scientific_name: "" }, { name: "산수국", scientific_name: "Hydrangea serrata (Thunb.) Ser." }];
+  check("목록 검색: 국명", searchExtras("붓", extras).map(e => e.name).join() === "붓꽃");
+  check("목록 검색: 학명", searchExtras("hydrangea", extras).map(e => e.name).join() === "산수국");
+}
+
 console.log(`\ncard-photos: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

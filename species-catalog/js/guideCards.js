@@ -12,12 +12,15 @@
  *   · 값은 도감에 있는 것만 옮긴다. 가격·공급처·구매 이력은 없다(지어내지 않는다).
  */
 
-import { normalizeSpeciesName } from "./matcher.js";
 import { canonicalScientificName } from "../services/scientificName.js";
 
-/** 메인 수종과 도감 항목이 같은 식물인지 — 국명(정규화) 완전 일치. */
+/**
+ * 메인 수종과 도감 항목이 같은 식물인지 — 국명 완전 일치(앞뒤 공백만 무시).
+ * 괄호를 지우는 정규화는 쓰지 않는다 — 가우라(분홍)·가우라(흰색)는 다른 항목이다.
+ * 도감 검색(plantGuideModal)의 중복 제거도 같은 규칙이다.
+ */
 export function nameKey(name) {
-  return normalizeSpeciesName(String(name ?? ""));
+  return String(name ?? "").trim();
 }
 
 /** 개화 시작~끝 → 월 배열. 해를 넘기는 구간(11~2월)도 처리한다. */

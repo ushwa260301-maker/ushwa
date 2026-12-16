@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "description": "Plant Master 목록 중 거래 품명·도감(책)에 없는 이름 — 도감 검색에 '목록' 항목으로 보인다. 학명은 plant_taxa 에 등록된(REGISTERED) 것만 적는다.",
+  "source": "species-catalog/docs/plant-master/*.json (2026-12-14 상태) 에서 sources 에 trade·book 이 없는 항목",
+  "entries": [
+    {
+      "name": "금계국",
+      "scientific_name": "Coreopsis basalis (Otto & A.Dietr.) S.F.Blake",
+      "group": "초화",
+      "status": "REGISTERED",
+      "sources": [
+        "mvp",
+        "plant_taxa"
+      ]
+    },
+    {
+      "name": "붓꽃",
+      "scientific_name": "",
+      "group": "초화",
+      "status": "RETRY",
+      "sources": [
+        "mvp"
+      ]
+    },
+    {
+      "name": "산수국",
+      "scientific_name": "Hydrangea serrata (Thunb.) Ser.",
+      "group": "관목",
+      "status": "REGISTERED",
+      "sources": [
+        "mvp",
+        "plant_taxa"
+      ]
+    },
+    {
+      "name": "띠",
+      "scientific_name": "Imperata cylindrica (L.) Raeusch.",
+      "group": "지피·그라스",
+      "status": "REGISTERED",
+      "sources": [
+        "mvp",
+        "plant_taxa"
+      ]
+    },
+    {
+      "name": "억새",
+      "scientific_name": "",
+      "group": "지피·그라스",
+      "status": "RETRY",
+      "sources": [
+        "mvp"
+      ]
+    },
+    {
+      "name": "핑크뮬리",
+      "scientific_name": "",
+      "group": "지피·그라스",
+      "status": "HUMAN",
+      "sources": [
+        "plan"
+      ]
+    }
+  ]
+}

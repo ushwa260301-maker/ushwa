@@ -211,6 +211,46 @@ export async function resolvePlantImage(client, plant = {}) {
   return { scientificName: sci || byName, image: null, basis: "" };
 }
 
+/** ilike 패턴의 특수문자(% _ \)를 글자 그대로 찾게 한다. */
+export function escapeLike(s) {
+  return String(s ?? "").replace(/[\\%_]/g, m => "\\" + m);
+}
+
+/**
+ * 국립수목원 사진 자료 전체 검색 (도감 검색의 한 칸).
+ *
+ * **검색이라 부분일치다.** 사진을 붙이는 규칙(완전 일치)과 다르다 — 여기서는
+ * 후보를 보여 줄 뿐이고, 누르면 그 행의 학명으로 상세가 열린다.
+ * 국명·학명 두 번 묻고 학명(canonical)으로 한 종 한 줄로 합친다.
+ *
+ * @returns {Promise<{rows:{korean_name:string, scientific_name:string}[], error:any}>}
+ */
+export async function searchPlantImages(client, query, opts = {}) {
+  const q = String(query ?? "").trim();
+  const limit = Number.isFinite(opts.limit) ? opts.limit : 30;
+  if (!client || !q) return { rows: [], error: null };
+  const pat = `%${escapeLike(q)}%`;
+  const cols = "scientific_name, korean_name";
+  const [byKo, bySci] = await Promise.all([
+    client.from(IMAGE_TABLE).select(cols).ilike("korean_name", pat).limit(limit * 3),
+    client.from(IMAGE_TABLE).select(cols).ilike("scientific_name", pat).limit(limit * 3)
+  ]);
+  const error = byKo.error || bySci.error || null;
+  if (error && !isMissingTable(error)) console.warn("[detail] 사진 자료 검색 실패:", error.message || error);
+
+  const seen = new Map();
+  for (const r of [...(byKo.data || []), ...(bySci.data || [])]) {
+    const key = canonicalKey(r?.scientific_name);
+    if (!key || seen.has(key)) continue;
+    seen.set(key, { korean_name: String(r.korean_name || "").trim(), scientific_name: String(r.scientific_name).trim() });
+  }
+  const rank = r => r.korean_name === q ? 0 : r.korean_name.startsWith(q) ? 1 : r.korean_name.includes(q) ? 2 : 3;
+  const rows = [...seen.values()].sort((a, b) =>
+    rank(a) - rank(b) || a.korean_name.localeCompare(b.korean_name, "ko") ||
+    a.scientific_name.localeCompare(b.scientific_name)).slice(0, limit);
+  return { rows, error };
+}
+
 /**
  * 도감 원본 + Cloud 조회 결과를 **한 레코드**로 합친다.
  *
