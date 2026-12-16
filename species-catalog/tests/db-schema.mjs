@@ -67,7 +67,8 @@ const MAINTENANCE = [
   "2026-09-28_remove_ocr_pii_1_preview.sql",
   "2026-09-28_remove_ocr_pii_2_cleanup.sql",
   "2026-09-28_remove_ocr_pii_3_verify.sql",
-  "2026-12-15_register_guide_species.sql"     // species 12행 INSERT 기록 (스키마 변경 없음)
+  // 데이터 변경 기록(도감 12종 정식 등록, 운영에 1회 실행됨). 빈 DB 에서도 돌아야 한다.
+  "2026-12-15_register_guide_species.sql"
 ];
 
 // ---------------------------------------------------------------------------
