@@ -839,6 +839,16 @@
         </section>
 
         <!--
+          국립수목원 사진 자료 전체 검색 — plant_images(약 4,565종)를 국명·학명
+          **부분일치**로 찾는다. 검색어가 있을 때만 조회한다(목록을 내려받지 않는다).
+          검색은 넓게, 사진 연결은 학명 완전 일치로 — 상세는 같은 규칙으로 열린다.
+        -->
+        <section id="pgKnaBox" class="pg-taxa" hidden aria-labelledby="pgKnaTitle">
+          <h4 id="pgKnaTitle" class="pg-taxa-title">국립수목원 사진 자료 <small id="pgKnaCount" class="muted"></small></h4>
+          <div id="pgKnaResults" class="hist-stats" aria-label="국립수목원 사진 자료 검색 결과"></div>
+        </section>
+
+        <!--
           Species Detail (T12-1)
 
           카드와 자리는 데이터가 없어도 먼저 완성한다 — 값이 비면 "—" 로

@@ -27,8 +27,8 @@
 
 import { load, search, getById, listLoaded, status } from "./plantGuideStore.js";
 import { canonicalScientificName } from "../services/scientificName.js";
-import { fetchDetail, mergeDetail, resolveScientificName, resolvePlantImage, sourceLabel }
-  from "./plantDetailSource.js";
+import { fetchDetail, mergeDetail, resolveScientificName, resolvePlantImage, sourceLabel,
+         searchPlantImages } from "./plantDetailSource.js";
 import { state } from "./state.js";
 import { listTaxa, searchTaxa } from "./plantTaxaSource.js";
 import { displayImageUrl } from "./plantImageUrl.js";
@@ -86,6 +86,11 @@ function init() {
   els.taxaCount   = document.getElementById("pgTaxaCount");
   els.taxaResults = document.getElementById("pgTaxaResults");
 
+  // 국립수목원 사진 자료 전체 검색
+  els.knaBox     = document.getElementById("pgKnaBox");
+  els.knaCount   = document.getElementById("pgKnaCount");
+  els.knaResults = document.getElementById("pgKnaResults");
+
   els.openBtn.addEventListener("click", open);
   els.modal.querySelectorAll("[data-close-guide]").forEach(el =>
     el.addEventListener("click", close));
@@ -102,7 +107,21 @@ function init() {
     const row = e.target.closest("[data-guide-id]");
     if (row) { showDetail(row.dataset.guideId); return; }
     const sp = e.target.closest("[data-species-id]");
-    if (sp) showSpecies(sp.dataset.speciesId);
+    if (sp) { showSpecies(sp.dataset.speciesId); return; }
+    const ex = e.target.closest("[data-extra-index]");
+    if (ex) showExtra(Number(ex.dataset.extraIndex));
+  });
+
+  els.knaResults?.addEventListener("click", e => {
+    const row = e.target.closest("[data-kna-index]");
+    if (row) openKna(Number(row.dataset.knaIndex));
+  });
+  els.knaResults?.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const row = e.target.closest("[data-kna-index]");
+    if (!row) return;
+    e.preventDefault();
+    openKna(Number(row.dataset.knaIndex));
   });
 
   els.taxaResults?.addEventListener("click", e => {
@@ -131,6 +150,7 @@ async function open() {
   els.query.value = "";
   els.results.innerHTML = "";
   els.detail.hidden = true;
+  if (els.knaBox) els.knaBox.hidden = true;
   els.status.textContent = "도감을 불러오는 중…";
   els.query.focus();
 
@@ -156,6 +176,7 @@ async function runSearch() {
   const q = els.query.value.trim();
   els.detail.hidden = true;
   refreshTaxa(q);
+  refreshKna(q);
   if (!q) {
     els.results.innerHTML = "";
     els.status.textContent = "검색어를 입력하세요.";
@@ -164,23 +185,41 @@ async function runSearch() {
 
   const rows = await search(q, { limit: 30 });
   if (q !== els.query.value.trim()) return;     // 그 사이 검색어가 바뀌었다
-  const speciesRows = searchSpecies(q);
-  if (!rows.length && !speciesRows.length) {
+  const extras = await loadExtras();
+  if (q !== els.query.value.trim()) return;
+  // 같은 이름이 도감(책)과 메인 수종에 모두 있으면 **한 줄**로 보인다(1:1) —
+  // 도감 줄에 메인 수종 번호를 달고, 메인 수종 줄은 따로 만들지 않는다.
+  const speciesByName = new Map((state?.data?.species || []).map(sp => [String(sp.name).trim(), sp]));
+  const guideNames = new Set(rows.map(r => String(r.name).trim()));
+  const speciesRows = searchSpecies(q).filter(sp => !guideNames.has(String(sp.name).trim()));
+  const extraRows = searchExtras(q, extras)
+    .filter(e => !guideNames.has(e.name) && !speciesByName.has(e.name));
+  if (!rows.length && !speciesRows.length && !extraRows.length) {
     els.results.innerHTML = "";
-    // 이 줄은 도감(책)·메인 수종 결과만 말한다 — 기준정보 결과는 아래 칸이 따로 적는다.
-    els.status.textContent = `"${q}" — 도감(책)·메인 수종에 없습니다.`;
+    // 이 줄은 도감(책)·메인 수종·목록 결과만 말한다 — 국립수목원 결과는 아래 칸이 따로 적는다.
+    els.status.textContent = `"${q}" — 도감(책)·메인 수종·목록에 없습니다.`;
     return;
   }
 
   els.status.textContent = [
     rows.length && `도감 ${rows.length}건`,
-    speciesRows.length && `메인 수종 ${speciesRows.length}건`
+    speciesRows.length && `메인 수종 ${speciesRows.length}건`,
+    extraRows.length && `목록 ${extraRows.length}건`
   ].filter(Boolean).join(" · ");
-  els.results.innerHTML = rows.map(r => `
+  els.results.innerHTML = rows.map(r => {
+    const sp = speciesByName.get(String(r.name).trim());
+    const tag = sp ? ` · 메인 수종 ${escape(String(sp.id).toUpperCase())}` : "";
+    return `
     <div class="hist-stat" data-guide-id="${escape(r.id)}" role="button" tabindex="0"
          title="${escape(r.scientific_name)}">
       <dt>${escape(r.name)}</dt>
-      <dd>${escape(r.scientific_name || "—")} · p.${escape(String(r.page))}</dd>
+      <dd>${escape(r.scientific_name || "—")} · p.${escape(String(r.page))}${tag}</dd>
+    </div>`;
+  }).join("") + extraRows.map(e => `
+    <div class="hist-stat" data-extra-index="${extras.indexOf(e)}" role="button" tabindex="0"
+         title="${escape(e.scientific_name || "")}">
+      <dt>${escape(e.name)}</dt>
+      <dd>${escape(canonicalScientificName(e.scientific_name || "") || "—")} · 목록(${escape(e.group)})</dd>
     </div>`).join("") + speciesRows.map(sp => `
     <div class="hist-stat" data-species-id="${escape(sp.id)}" role="button" tabindex="0"
          title="${escape(sp.latin || "")}">
@@ -199,6 +238,66 @@ export function searchSpecies(query, species = state?.data?.species) {
   return (species || [])
     .filter(sp => sp?.name && `${sp.name} ${sp.latin || ""}`.toLowerCase().includes(q))
     .sort((a, b) => String(a.name).localeCompare(String(b.name), "ko"));
+}
+
+/** Plant Master 목록(거래·도감 밖 이름) — 처음 검색할 때 한 번 읽는다. */
+let extrasPromise = null;
+function loadExtras() {
+  if (!extrasPromise) {
+    extrasPromise = fetch("data/plant-master-extra.json")
+      .then(r => (r.ok ? r.json() : { entries: [] }))
+      .then(d => (Array.isArray(d?.entries) ? d.entries.filter(e => e?.name) : []))
+      .catch(() => []);
+  }
+  return extrasPromise;
+}
+
+/** 목록 검색 — 메인 검색창과 같은 규칙(국명·학명 부분일치). */
+export function searchExtras(query, extras) {
+  const q = String(query ?? "").trim().toLowerCase();
+  if (!q) return [];
+  return (extras || []).filter(e => `${e.name} ${e.scientific_name || ""}`.toLowerCase().includes(q));
+}
+
+async function showExtra(index) {
+  const e = (await loadExtras())[index];
+  if (e) renderDetailFor({ name: e.name, scientific_name: e.scientific_name || "" });
+}
+
+/** 국립수목원 사진 자료 검색에서 지금 보이는 행. */
+let knaRows = [];
+let knaToken = 0;
+
+/** 국립수목원 사진 자료 전체 검색 — 검색어가 있고 로그인돼 있을 때만. */
+async function refreshKna(q) {
+  if (!els.knaBox || !els.knaResults) return;
+  const token = ++knaToken;
+  const query = String(q ?? "").trim();
+  if (!query) { els.knaBox.hidden = true; knaRows = []; return; }
+  const client = await getCloudClient();
+  if (token !== knaToken) return;
+  if (!client) { els.knaBox.hidden = true; knaRows = []; return; }
+  const res = await searchPlantImages(client, query, { limit: 30 });
+  if (token !== knaToken) return;
+  knaRows = res.rows;
+  els.knaBox.hidden = false;
+  els.knaCount.textContent = res.rows.length >= 30 ? "30건+" : `${res.rows.length}건`;
+  if (!res.rows.length) {
+    els.knaResults.innerHTML = `<p class="muted pg-taxa-empty">${escape(
+      res.error ? "사진 자료를 불러오지 못했습니다." : `"${query}" 가 들어간 식물이 사진 자료에 없습니다.`)}</p>`;
+    return;
+  }
+  els.knaResults.innerHTML = res.rows.map((r, i) => `
+    <div class="hist-stat pg-taxa-item" data-kna-index="${i}" role="button" tabindex="0"
+         title="${escape(r.scientific_name)}">
+      <dt>${escape(r.korean_name || "—")}</dt>
+      <dd>${escape(canonicalScientificName(r.scientific_name) || "—")}</dd>
+    </div>`).join("");
+}
+
+function openKna(index) {
+  const r = knaRows[index];
+  if (r) renderDetailFor({ name: r.korean_name || "", scientific_name: r.scientific_name });
 }
 
 /** 메인 수종 → 상세. 도감(책) 값은 없고, 기준정보·사진은 같은 규칙으로 채운다. */
@@ -409,6 +508,7 @@ export async function openByName(rawName) {
   await open();
   els.query.value = query;
   refreshTaxa(query);
+  refreshKna(query);
 
   // ① 정적 도감에 정확히 같은 이름이 있으면 그것을 쓴다.
   const hit = listLoaded().find(e => e.name === query || e.scientific_name === query);
