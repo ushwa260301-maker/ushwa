@@ -1,7 +1,9 @@
 -- 2026-12-21 학명 빈 수종 7종에 KNA 등록 학명 채우기 — 데이터 변경 기록
 --
--- 상태: 승인 대기 [확인 필요]. 사람이 아래 7행을 확인한 뒤 Supabase SQL Editor 에서 실행한다.
---       (Claude 는 DB 에 쓰지 않는다 — 읽기 전용 SQL 만 실행한다.)
+-- 사용자 승인: 2026-12-21 "7종 승인 실행함" → 실행 방법은 "너가 해줘" (운영 데이터 변경 별도 승인).
+-- 실행: 2026-12-21 06:25 UTC Supabase MCP execute_sql 로 운영 DB 에 1회 실행 (아래 UPDATE 문 그대로,
+--       읽기 전용 가드의 1회용 승인 — sha256 1160885916de…).
+--       결과 7행 반환, version 1 → 2, audit_log UPDATE 7건(latin '' → 아래 값), latin 빈 수종 65 → 58.
 --
 -- 대상: species.latin 이 빈 65종 중, 국명이 plant_taxa(KNA 표준식물목록, Plant Master
 --       REGISTERED)의 korean_name 과 정확히 같은 7종. 나머지 58종은 이 파일에 없다.
@@ -18,7 +20,7 @@
 --   다시 실행해도 안전하다 (두 번째부터는 0행).
 --
 -- version · updated_at · audit_log 는 species 트리거가 처리한다 (supabase/triggers.sql).
--- 기대 결과: 7행 반환.
+-- 기대 결과: 첫 실행 7행 반환 (위 실행 기록). 다시 실행하면 0행.
 
 update public.species s
    set latin = v.latin

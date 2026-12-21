@@ -2,7 +2,7 @@
 
 `species.latin` 이 빈 65종(sp-013~sp-077)에 대해, 지금 가진 근거로 학명을 채울 수 있는지 정리한 표다.
 **학명을 자동으로 확정하지 않는다.** 근거가 KNA 등록(plant_taxa)인 7종만 UPDATE 를 준비했고,
-그것도 사람이 확인한 뒤 Supabase SQL Editor 에서 실행한다.
+사용자 승인(2026-12-21) 후 운영 DB 에 1회 실행했다 — latin 빈 수종 65 → 58.
 
 - 조회: 2026-12-21 운영 DB 읽기 전용 SELECT (species · plant_taxa · plant_images 국명 정확 일치).
 - 식물군 · 상태: `docs/plant-master/<group>.json` (2026-12-14 기준).
@@ -10,17 +10,18 @@
 
 | 묶음 | 수 | 근거 | 처리 |
 |---|---:|---|---|
-| 1 | 7 | KNA 등록 학명 (plant_taxa 국명 정확 일치 · Plant Master REGISTERED) | `supabase/2026-12-21_fill_species_latin_kna.sql` — 승인 후 사람이 실행 |
+| 1 | 7 | KNA 등록 학명 (plant_taxa 국명 정확 일치 · Plant Master REGISTERED) | `supabase/2026-12-21_fill_species_latin_kna.sql` — **2026-12-21 승인 · 실행 완료** |
 | 2 | 4 | plant_images 국명 일치 신호만 | 채우지 않음 — KNA 정확 일치 조회(`all-kna-batch.txt`)로 정한다 |
 | 3 | 5 | 근거 없음 · KNA 조회 대상 (RETRY/QUERY) | KNA 키(code 30) 복구 후 조회 |
 | 4 | 32 | 근거 없음 · 사람 판단 (HUMAN — 유통명 · 품종명 · 줄임말) | 사람이 기본종/품종을 정한 뒤 조회 |
 | 5 | 9 | 근거 없음 · 보류 (HOLD — 무엇인지 불명) | 공급처 · 사진으로 정체부터 확인 |
 | 6 | 8 | 교목 Phase 2 | Phase 2 에서 처리 |
 
-## 1. KNA 등록 학명 — UPDATE 준비 (7)
+## 1. KNA 등록 학명 — 채움 (7, 2026-12-21 실행)
 
 값은 명명자를 뗀 canonical 학명이다(`canonicalScientificName`). 기존 `species.latin` 표기와 같고,
-명명자가 붙은 원문은 plant_taxa 에 남는다. 2026-12-21 읽기 전용 dry run 에서 7행 모두 조건 일치.
+명명자가 붙은 원문은 plant_taxa 에 남는다. 실행 전 읽기 전용 dry run 에서 7행 모두 조건 일치, 실행 결과 7행 ·
+version 1 → 2 · audit_log UPDATE 7건.
 
 | id | 국명 | 채울 latin | plant_taxa 원문 | Plant Master |
 |---|---|---|---|---|
