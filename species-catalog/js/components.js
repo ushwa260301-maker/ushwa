@@ -9,6 +9,7 @@
  */
 
 import { displayImageUrl } from "./plantImageUrl.js";
+import { PHOTO_BASIS } from "./plantDetailSource.js";
 import {
   MONTHS,
   colorFor,
@@ -259,18 +260,56 @@ export function showCardPhoto(card, url, opts = {}) {
   const img = document.createElement("img");
   img.src = displayImageUrl(url);
   img.alt = opts.alt || "";
-  img.title = opts.source ? `출처: ${opts.source}` : "";
+  img.title = [opts.source ? `출처: ${opts.source}` : "", opts.note?.title || ""]
+    .filter(Boolean).join("\n");
   img.loading = "lazy";
   img.className = "guide-photo";
   img.dataset.photoSource = "plant_images";
+
+  // 근거 표시 — 국명으로 붙은 사진만. 사진 바로 아래에 붙인다.
+  let note = null;
+  if (opts.note?.text) {
+    note = document.createElement("p");
+    note.className = "guide-photo-note";
+    note.dataset.basis = opts.note.basis || "";
+    note.textContent = opts.note.text;
+    note.title = opts.note.title || "";
+  }
+
   img.addEventListener("error", () => {
     img.remove();
+    note?.remove();
     strip.hidden = true;
     if (wasHidden) box.hidden = true;
   });
   strip.appendChild(img);
+  if (note) strip.after(note);
   strip.hidden = false;
   box.hidden = false;
+}
+
+/**
+ * 사진 근거 → 카드에 적을 말. **국명 일치만** 표시를 단다 — 학명 일치는
+ * 수종에 적힌 학명 그대로이므로 덧붙일 말이 없다.
+ *
+ * 국명이 같아도 학명이 같지 않을 수 있다(동명이물 · 통용명 · 품종명). 그래서
+ * 사진 행의 학명을 툴팁에 남겨 사람이 대조할 수 있게 한다. 이 표시는
+ * `species.latin` 을 바꾸지 않는다 — 학명 확정은 사람이 한다.
+ *
+ * @param {string} basis  `PHOTO_BASIS` 값 (resolvePlantImage)
+ * @param {{name?:string, scientificName?:string}} ctx
+ * @returns {{text:string, title:string, basis:string}|null}
+ */
+export function photoBasisNote(basis, ctx = {}) {
+  if (basis !== PHOTO_BASIS.KOREAN) return null;
+  const name = String(ctx.name ?? "").trim();
+  const sci = String(ctx.scientificName ?? "").trim();
+  return {
+    text: "국명 일치 · 확인 전",
+    title: `국명${name ? ` '${name}'` : ""} 완전 일치로 붙인 사진 — ` +
+           `사진의 학명(${sci || "?"})은 사람이 확인하기 전이다`,
+    basis
+  };
 }
 
 function fillFreqStrip(container, counts) {

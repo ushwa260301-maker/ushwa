@@ -650,6 +650,36 @@ for (const [raw, want] of CANON) {
 check("명명자 뒤의 품종도 지킨다",
       sn.canonicalScientificName("Spiraea thunbergii Siebold ex Blume 'Mount Fuji'"),
       "Spiraea thunbergii 'Mount Fuji'");
+/**
+ * 종 명명자 뒤에 하위 계급이 오는 표기 — 국제식물명명규약의 표준형이고
+ * plant_taxa 의 회양목이 이 모양이다. 첫 명명자에서 멈추면 변종이 원종으로
+ * 둔갑해 원종 사진을 단다(2026-12-15 실측 결함).
+ */
+const AUTHOR_THEN_RANK = [
+  ["Buxus sinica (Rehder & E.H.Wilson) M.Cheng var. insularis (Nakai) M.Cheng", "Buxus sinica var. insularis"],
+  ["Juncus effusus L. f. spiralis Makino",                                       "Juncus effusus f. spiralis"],
+  ["Hydrangea serrata (Thunb.) Ser. subsp. yezoensis (Koidz.) Kitam.",           "Hydrangea serrata subsp. yezoensis"],
+  ["Pinus densiflora Siebold & Zucc. f. multicaulis Uyeki",                      "Pinus densiflora f. multicaulis"],
+  ["Acer palmatum Thunb. var. dissectum (Thunb.) K.Koch 'Inaba-shidare'",       "Acer palmatum var. dissectum 'Inaba-shidare'"],
+  // 아래는 plant_images 실데이터(2026-12-15) — 예전 규칙은 모두 원종으로 뭉갰다.
+  ["Campsis radicans (L.) Seem. ex Bureau f. flava",                             "Campsis radicans f. flava"],
+  ["Robinia pseudoacacia L. var. umbraculifera (DC.) DC.",                        "Robinia pseudoacacia var. umbraculifera"],
+  ["Narcissus bulbocodium subsp. bulbocodium (Haw.) Baker var. conspicuus",       "Narcissus bulbocodium subsp. bulbocodium var. conspicuus"],
+  // 명명자 안의 `f.` 는 filius(아들)다 — 계급이 아니다.
+  ["Vaccinium glauco-album Hook. f. ex C. B. Clarke",                             "Vaccinium glauco-album"],
+  ["Rhododendron arboreum Sm. f. Thomson",                                        "Rhododendron arboreum"],
+  ["Acer caesium Wall. ex Brandis L. f.",                                         "Acer caesium"]
+];
+for (const [raw, want] of AUTHOR_THEN_RANK) {
+  check(`canonical (명명자 뒤 계급): ${raw}`, sn.canonicalScientificName(raw), want);
+}
+check("변종은 원종과 같은 분류군이 아니다 — 명명자 뒤 계급",
+      sn.classifyDifference("Buxus sinica (Rehder & E.H.Wilson) M.Cheng var. insularis (Nakai) M.Cheng", "Buxus sinica"),
+      sn.MATCH_CLASS.CULTIVAR);
+check("명명자 축약 Ser. 은 여전히 계급이 아니다",
+      sn.canonicalScientificName("Hydrangea serrata (Thunb.) Ser."), "Hydrangea serrata");
+check("명명자 안의 잇는 말 뒤도 명명자다",
+      sn.canonicalScientificName("Spiraea thunbergii Siebold ex Blume"), "Spiraea thunbergii");
 check("빈 이름은 빈 canonical", sn.canonicalScientificName("   "), "");
 check("속명만 있어도 살아남는다", sn.canonicalScientificName("Hosta Tratt."), "Hosta");
 

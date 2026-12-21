@@ -169,6 +169,12 @@ export async function fetchPrimaryImage(client, scientificName) {
   return pickPrimaryImage(rows.filter(r => sameTaxon(r.scientific_name, name)));
 }
 
+/** 사진을 붙인 근거 — `resolvePlantImage` 가 돌려주고 화면이 표시를 고른다. */
+export const PHOTO_BASIS = Object.freeze({
+  SCIENTIFIC: "scientific_name",   // ① 수종의 학명과 canonical 완전 일치
+  KOREAN:     "korean_name"        // ② 국명 완전 일치로 찾은 학명 — 확인 전
+});
+
 /**
  * 이름·학명으로 대표 사진을 정한다 — **메인 카드와 도감 상세가 함께 쓰는
  * 단 하나의 규칙.** 두 화면이 이 함수만 부르므로 같은 식물에는 같은 사진이 뜬다.
@@ -179,25 +185,30 @@ export async function fetchPrimaryImage(client, scientificName) {
  *
  * 둘 다 완전 일치다 — 유사도·부분일치로 넓히지 않는다.
  *
+ * `basis` 는 사진이 **어느 근거로** 붙었는지다. ② 는 학명 확정이 아니다
+ * (국명이 같아도 학명이 같지 않을 수 있다 — T11-6.4-4 학명 승인표). 그래서
+ * 화면이 이 값을 보고 "국명 일치 · 확인 전" 을 함께 적는다.
+ *
  * @param {object|null} client
  * @param {{name?:string, scientificName?:string}} plant
- * @returns {Promise<{scientificName:string, image:object|null}>}
+ * @returns {Promise<{scientificName:string, image:object|null, basis:string}>}
+ *   basis — 사진이 있으면 `PHOTO_BASIS.SCIENTIFIC` 또는 `PHOTO_BASIS.KOREAN`, 없으면 "".
  */
 export async function resolvePlantImage(client, plant = {}) {
   const sci = String(plant.scientificName ?? "").trim();
   const name = String(plant.name ?? "").trim();
-  if (!client) return { scientificName: sci, image: null };
+  if (!client) return { scientificName: sci, image: null, basis: "" };
 
   if (sci) {
     const image = await fetchPrimaryImage(client, sci);
-    if (image) return { scientificName: sci, image };
+    if (image) return { scientificName: sci, image, basis: PHOTO_BASIS.SCIENTIFIC };
   }
   const byName = name ? await resolveScientificName(client, name) : "";
   if (byName && canonicalKey(byName) !== canonicalKey(sci)) {
     const image = await fetchPrimaryImage(client, byName);
-    if (image) return { scientificName: byName, image };
+    if (image) return { scientificName: byName, image, basis: PHOTO_BASIS.KOREAN };
   }
-  return { scientificName: sci || byName, image: null };
+  return { scientificName: sci || byName, image: null, basis: "" };
 }
 
 /** ilike 패턴의 특수문자(% _ \)를 글자 그대로 찾게 한다. */

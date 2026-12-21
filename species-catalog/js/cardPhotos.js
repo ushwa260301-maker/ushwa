@@ -13,11 +13,13 @@
  *   · 필터를 바꿀 때마다 카드가 다시 그려지므로 (학명, 국명)별 결과를 메모리에 둔다.
  *   · 동시에 보내는 조회 수를 제한한다 — 카드가 수십 장이라 한꺼번에 쏘지 않는다.
  *   · 실패(미로그인·오프라인·사진 없음)는 조용히 넘어간다 — 카드 모양은 그대로.
+ *   · 국명 완전 일치로 붙은 사진에는 "국명 일치 · 확인 전" 을 함께 적는다 —
+ *     국명이 같다고 학명이 확정된 것은 아니다(T11-6.4-4 학명 승인표).
  */
 
 import { canonicalKey } from "../services/scientificName.js";
 import { resolvePlantImage, sourceLabel } from "./plantDetailSource.js";
-import { showCardPhoto } from "./components.js";
+import { showCardPhoto, photoBasisNote } from "./components.js";
 
 const MAX_CONCURRENT = 4;
 
@@ -61,7 +63,9 @@ export function createPhotoLookup(getClient, opts = {}) {
       if (!client) { cache.delete(key); return null; }
       try {
         const res = await resolvePlantImage(client, { name, scientificName });
-        return res.image;
+        // 근거(basis)를 사진 행에 함께 싣는다 — 국명으로 붙은 사진은 카드가
+        // "확인 전" 을 적어야 한다.
+        return res.image ? { ...res.image, basis: res.basis } : null;
       } catch (err) {
         cache.delete(key);
         console.info("[card-photo] 조회 실패:", err?.message || err);
@@ -105,7 +109,8 @@ export function hydrateCardPhotos(container) {
       if (!image?.image_url || !card.isConnected) return;
       showCardPhoto(card, image.image_url, {
         alt: name ? `${name} 사진` : "",
-        source: sourceLabel(image.source)
+        source: sourceLabel(image.source),
+        note: photoBasisNote(image.basis, { name, scientificName: image.scientific_name })
       });
     });
   }
