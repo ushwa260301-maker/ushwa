@@ -68,7 +68,9 @@ const MAINTENANCE = [
   "2026-09-28_remove_ocr_pii_2_cleanup.sql",
   "2026-09-28_remove_ocr_pii_3_verify.sql",
   // 데이터 변경 기록(도감 12종 정식 등록, 운영에 1회 실행됨). 빈 DB 에서도 돌아야 한다.
-  "2026-12-15_register_guide_species.sql"
+  "2026-12-15_register_guide_species.sql",
+  // 데이터 변경 기록(학명 빈 7종에 KNA 등록 학명). 승인 후 사람이 실행. 빈 DB 에서는 0행.
+  "2026-12-21_fill_species_latin_kna.sql"
 ];
 
 // ---------------------------------------------------------------------------
